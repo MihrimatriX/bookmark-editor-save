@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Bookmark Manager Pro</title>
+    <meta
+      name="description"
+      content="Chrome yer imlerini düzenleyen, yedekleyen ve temizleyen açık kaynak eklenti. Tarayıcıda canlı demo."
+    />
+    <link rel="icon" href="icon.png" />
+    <style>
+      :root {
+        --bg: #e0e5ec;
+        --text: #2d3436;
+        --muted: #5f6b70;
+        --accent: #2e7d32;
+        --accent-2: #5b3fd6;
+        --light: #ffffff;
+        --dark: #a3b1c6;
+        --code-bg: #d5dbe3;
+        --raised: -6px -6px 14px var(--light), 6px 6px 14px var(--dark);
+        --pressed: inset -4px -4px 8px var(--light), inset 4px 4px 8px var(--dark);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1a1f24;
+          --text: #ecf0f1;
+          --muted: #b2bec3;
+          --accent: #55efc4;
+          --accent-2: #a594ff;
+          --light: rgba(255, 255, 255, 0.05);
+          --dark: rgba(0, 0, 0, 0.45);
+          --code-bg: #14181c;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 17px/1.65 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      }
+      main {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 0 16px 64px;
+      }
+      a {
+        color: var(--accent-2);
+      }
+      h1,
+      h2,
+      h3 {
+        line-height: 1.2;
+      }
+      h2 {
+        margin-top: 72px;
+        font-size: 1.7rem;
+      }
+      code,
+      pre {
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 0.88em;
+      }
+      code {
+        background: var(--code-bg);
+        padding: 1px 6px;
+        border-radius: 6px;
+        overflow-wrap: anywhere;
+      }
+      pre {
+        background: var(--code-bg);
+        padding: 16px 20px;
+        border-radius: 14px;
+        overflow-x: auto;
+        line-height: 1.5;
+      }
+      pre code {
+        background: none;
+        padding: 0;
+      }
+
+      .hero {
+        display: grid;
+        grid-template-columns: 1fr 470px;
+        gap: 48px;
+        align-items: center;
+        padding-top: 56px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .brand img {
+        width: 36px;
+        height: 36px;
+      }
+      .hero h1 {
+        font-size: clamp(2.1rem, 5vw, 3.2rem);
+        margin: 18px 0 16px;
+      }
+      .hero p {
+        color: var(--muted);
+        font-size: 1.1rem;
+        max-width: 34em;
+      }
+      .buttons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+        margin-top: 28px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 12px 22px;
+        border-radius: 14px;
+        background: var(--bg);
+        box-shadow: var(--raised);
+        color: var(--text);
+        text-decoration: none;
+        font-weight: 600;
+      }
+      .btn:hover {
+        color: var(--accent-2);
+      }
+      .btn:active {
+        box-shadow: var(--pressed);
+      }
+      .demo {
+        margin: 0;
+        border-radius: 28px;
+        padding: 12px;
+        background: var(--bg);
+        box-shadow: var(--raised);
+      }
+      .demo iframe {
+        display: block;
+        width: 100%;
+        height: 700px;
+        border: 0;
+        border-radius: 18px;
+        background: #e0e5ec;
+      }
+      .demo figcaption {
+        font-size: 0.85rem;
+        color: var(--muted);
+        padding: 10px 6px 2px;
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 22px;
+      }
+      .card {
+        padding: 22px 24px;
+        border-radius: 20px;
+        box-shadow: var(--raised);
+      }
+      .card h3 {
+        margin: 0 0 8px;
+        font-size: 1.1rem;
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.97rem;
+      }
+      ol.steps li {
+        margin-bottom: 10px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--dark);
+        vertical-align: top;
+      }
+      .table-wrap {
+        overflow-x: auto;
+      }
+      footer {
+        margin-top: 80px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+
+      @media (max-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+        .demo {
+          max-width: 470px;
+          width: 100%;
+          margin: 0 auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <section class="hero">
+        <div>
+          <div class="brand">
+            <img src="icon.png" alt="" /> Bookmark Manager Pro
+          </div>
+          <h1>Yıllardır biriken yer imlerini toparlayan Chrome eklentisi</h1>
+          <p>
+            Tekrarları siler, açılmayan linkleri ayırır, klasörleri sıralar ve
+            hepsini başka bir tarayıcıya taşıyabileceğiniz bir dosyaya yedekler.
+            Hesap açmanız gerekmez, yer imleriniz hiçbir sunucuya gönderilmez.
+          </p>
+          <div class="buttons">
+            <a class="btn" href="#kurulum">Kurulum</a>
+            <a class="btn" href="https://github.com/MihrimatriX/bookmark-editor-save">GitHub'da kaynak kod</a>
+          </div>
+        </div>
+        <figure class="demo">
+          <iframe src="popup.html" title="Bookmark Manager Pro canlı demo"></iframe>
+          <figcaption>
+            Canlı demo. Gerçek eklentinin kodu, örnek yer imleriyle çalışıyor.
+            Yaptığınız değişiklikler sayfayı yenileyince sıfırlanır.
+          </figcaption>
+        </figure>
+      </section>
+
+      <h2 id="ne-ise-yarar">Ne işe yarar?</h2>
+      <p>
+        Chrome'un kendi yer imi yöneticisi kayıt eklemek için yeterli, ama
+        birikmiş bir arşivle uğraşırken eli kolu bağlı kalıyor. Aynı sayfa üç
+        ayrı klasörde duruyor, eski linklerin yarısı artık açılmıyor ve hangisini
+        sileceğinizi tek tek açmadan bilemiyorsunuz.
+      </p>
+      <div class="cards">
+        <div class="card">
+          <h3>Temizlik</h3>
+          <p>
+            Tekrarlanan yer imlerini bulur. En eski kopyayı tutar, gerisini siler.
+            İçi boş klasörleri de ayıklar.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Ölü link kontrolü</h3>
+          <p>
+            Klasördeki linkleri altışar altışar dener. Açılmayanları "Ölü Linkler"
+            klasörüne taşır ama silmez, çünkü bot koruması olan siteler de bazen
+            açılmıyormuş gibi görünür.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Yedek ve taşıma</h3>
+          <p>
+            Klasör yapısını koruyan Netscape HTML yedeği alır. Bu dosyayı Chrome,
+            Firefox, Edge ve Safari içe aktarabilir. JSON, CSV, XML, Markdown ve
+            TXT de var.
+          </p>
+        </div>
+        <div class="card">
+          <h3>Düzen</h3>
+          <p>
+            Klasörü alfabeye, siteye ya da tarihe göre kalıcı olarak sıralar.
+            Aynı siteden gelen kayıtları gruplar, uzun süredir açılmayanları
+            arşive taşır.
+          </p>
+        </div>
+      </div>
+
+      <h2 id="kurulum">Kurulum</h2>
+      <p>
+        Eklenti henüz Chrome Web Mağazası'nda değil. Kaynak koddan yüklemek iki
+        dakika sürer:
+      </p>
+      <ol class="steps">
+        <li>
+          Depoyu indirin:
+          <code>git clone https://github.com/MihrimatriX/bookmark-editor-save.git</code>
+          ya da GitHub'dan ZIP olarak indirip açın.
+        </li>
+        <li>Chrome'da <code>chrome://extensions</code> adresine gidin.</li>
+        <li>Sağ üstteki <strong>Geliştirici modu</strong> anahtarını açın.</li>
+        <li>
+          <strong>Paketlenmemiş öğe yükle</strong> düğmesine basıp indirdiğiniz
+          klasörü seçin.
+        </li>
+        <li>
+          Araç çubuğunda mor yer imi simgesi belirir. Görünmüyorsa yapboz
+          simgesinden sabitleyin.
+        </li>
+      </ol>
+      <p>Edge, Brave ve Opera gibi Chromium tabanlı tarayıcılarda da aynı adımlar geçerli.</p>
+
+      <h2 id="kullanim">Kullanım</h2>
+      <p>
+        Üstteki listeden bir klasör seçince içindeki yer imleri sıralanır. Alt
+        klasöre tıklayınca içine girersiniz, ⬆️ sizi bir üst klasöre götürür.
+        Yer imine tıklamak onu yeni sekmede açar.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ne yapmak istiyorsunuz?</th><th>Nereden?</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Açık sayfayı kaydetmek</td><td>⭐ düğmesi. Sayfa zaten kayıtlıysa kaç kez kaydedildiğini söyler.</td></tr>
+            <tr><td>Bir yer imini düzenlemek ya da taşımak</td><td>Satırın üzerine gelip ✏️. Başlığı, adresi ve klasörü aynı pencereden değişir.</td></tr>
+            <tr><td>Penceredeki tüm sekmeleri saklamak</td><td><strong>Sekmeler</strong>. Bugünün tarihiyle yeni bir klasör açıp hepsini içine koyar.</td></tr>
+            <tr><td>Klasördeki her şeyi açmak</td><td>🗂️. Ondan fazla sekme açılacaksa önce sorar.</td></tr>
+            <tr><td>Tekrarları silmek</td><td>Seçili klasör için <strong>Tekrarları Sil</strong>, tüm yer imleri için <strong>Toplu İşlemler → Tüm Tekrarları Sil</strong>.</td></tr>
+            <tr><td>Ölü linkleri bulmak</td><td>Klasör seçicinin yanındaki 🔍 sadece işaretler. <strong>Toplu İşlemler → Ölü Linkleri Ayır</strong> ise ayrı klasöre taşır.</td></tr>
+            <tr><td>Aramak</td><td><strong>Arama</strong>. Başlıkta, adreste ya da sitede arar. Regex ve büyük/küçük harf ayrımı destekler, istenirse tüm klasörlere bakar.</td></tr>
+            <tr><td>Yedek almak</td><td><strong>Export/Import → Dışa Aktar</strong>, biçim olarak "HTML (Tarayıcıya Aktarılabilir Yedek)".</td></tr>
+            <tr><td>Başka tarayıcıdan aktarmak</td><td><strong>Export/Import → İçe Aktar</strong>. Dosyayı sürükleyip bırakın, önizleyin, sonra içe aktarın.</td></tr>
+            <tr><td>Geniş ekranda çalışmak</td><td><strong>Tam Sayfa</strong>. Eklentiyi bir sekmede açar. Dosya seçerken popup kapanıyorsa bu yolu kullanın.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        İçe aktarırken aynı adres zaten varsa ne olacağını siz seçersiniz: atla,
+        başlığın üzerine yaz ya da yeni adla ekle. <code>javascript:</code> gibi
+        tehlikeli adresler hiçbir zaman içe alınmaz.
+      </p>
+
+      <h2 id="yapi">Nasıl çalışıyor?</h2>
+      <p>
+        Derleme adımı ya da bağımlılık yok. Eklenti düz HTML, CSS ve JavaScript.
+        Chrome bu dosyaları olduğu gibi yükler.
+      </p>
+      <pre><code>bookmark-editor-save/
+├── manifest.json   Eklentinin kimliği ve izinleri (Manifest V3)
+├── popup.html      Arayüz: araç çubuğu simgesine basınca açılan pencere
+├── popup.css       Neumorfik tema, açık ve koyu mod
+├── popup.js        Bütün mantık: BookmarkManager sınıfı
+├── background.js   Service worker: "Canlı" kaydetmede sayfaları indirir
+├── demo.js         Bu sayfadaki demo için sahte chrome.* API'si
+├── test.js         node test.js ile çalışan küçük kontroller
+├── index.html      Şu an okuduğunuz sayfa
+└── icon.png</code></pre>
+      <p>
+        <code>popup.js</code> içindeki <code>BookmarkManager</code> sınıfı her
+        şeyi yönetir. Yer imlerini <code>chrome.bookmarks</code> API'sinden okur
+        ve yine oraya yazar, yani ayrı bir veritabanı tutmaz. Chrome'da başka bir
+        yerden yapılan değişiklikleri (yer imi yöneticisi, senkronizasyon)
+        <code>onCreated</code>, <code>onMoved</code> gibi olaylarla dinler ve
+        listeyi kendiliğinden yeniler.
+      </p>
+      <p>
+        <strong>Canlı</strong> düğmesi seçili klasördeki her sayfanın HTML'ini
+        indirir. Bu uzun sürebileceği ve popup kapanınca iş yarıda kalacağı için
+        indirmeyi <code>background.js</code>'teki service worker yapar. Popup
+        açık kaldığı sürece ilerleme çubuğu güncellenir.
+      </p>
+      <p>
+        Bu sayfadaki demo da aynı <code>popup.html</code>'i yükler. Sayfada
+        <code>chrome</code> nesnesi olmadığı için <code>demo.js</code> onu örnek
+        verilerle bellekte taklit eder. Eklentinin içinde gerçek API olduğundan
+        dosya orada hiçbir şey yapmaz. Demoda <strong>Canlı</strong> kaydetme
+        çalışmaz, çünkü tarayıcı bir sayfanın başka sitelerin içeriğini
+        okumasına izin vermez. Aynı sebeple link kontrolü sadece sunucuya
+        ulaşılıp ulaşılamadığına bakar.
+      </p>
+
+      <h3>İzinler ne için?</h3>
+      <div class="table-wrap">
+        <table>
+          <tbody>
+            <tr><td><code>bookmarks</code></td><td>Yer imlerini okumak ve düzenlemek.</td></tr>
+            <tr><td><code>tabs</code></td><td>Açık sekmeleri kaydetmek, yer imlerini sekmede açmak.</td></tr>
+            <tr><td><code>downloads</code></td><td>Dışa aktarılan dosyaları ve Canlı kaydedilen sayfaları indirmek.</td></tr>
+            <tr><td><code>favicon</code></td><td>Listede sitelerin simgelerini göstermek.</td></tr>
+            <tr><td><code>&lt;all_urls&gt;</code></td><td>Link kontrolü ve Canlı kaydetme için sayfalara istek atmak.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>
+        Eklenti yer imlerinizi hiçbir yere göndermez. Dışarıya çıkan istekler
+        yalnızca link kontrolü ya da Canlı kaydetme sırasında, yer imlerinin
+        kendi adreslerine gider.
+      </p>
+
+      <h3>Testler</h3>
+      <p>
+        Chrome gerektirmeyen yardımcılar (CSV, HTML kaçışı, Netscape yedeği, tekrar anahtarı, içe
+        aktarma filtresi) Node ile kontrol edilir:
+      </p>
+      <pre><code>node test.js</code></pre>
+
+      <footer>
+        <a href="https://github.com/MihrimatriX">MihrimatriX</a> tarafından yazıldı ·
+        <a href="https://github.com/MihrimatriX/bookmark-editor-save">Kaynak kod</a>
+      </footer>
+    </main>
+  </body>
+</html>
