@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Mağaza görselleri</title>
+    <!--
+      Chrome Web Mağazası görsellerinin kaynağı. Doğrudan açmayın: node store/render.js
+      bu sayfayı yerel sunucudan ?scene=<ad> ile açar ve ekran görüntüsünü alır.
+      Sağdaki popup gerçek popup.html'dir, demo.js'in örnek verileriyle çalışır.
+    -->
+    <style>
+      :root {
+        --bg: #e0e5ec;
+        --text: #2d3436;
+        --muted: #5f6b70;
+        --accent: #5b3fd6;
+        --light: #ffffff;
+        --dark: #a3b1c6;
+      }
+      body.dark {
+        --bg: #1a1f24;
+        --text: #ecf0f1;
+        --muted: #b2bec3;
+        --accent: #a594ff;
+        --light: rgba(255, 255, 255, 0.05);
+        --dark: rgba(0, 0, 0, 0.45);
+      }
+      html,
+      body {
+        margin: 0;
+        overflow: hidden;
+      }
+      body {
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      }
+
+      .shot {
+        box-sizing: border-box;
+        width: 1280px;
+        height: 800px;
+        display: grid;
+        grid-template-columns: 1fr 444px;
+        gap: 72px;
+        align-items: center;
+        padding: 0 88px 0 100px;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: var(--muted);
+        font-size: 20px;
+        font-weight: 600;
+      }
+      .brand img {
+        width: 40px;
+        height: 40px;
+      }
+      h1 {
+        font-size: 50px;
+        line-height: 1.12;
+        letter-spacing: -0.5px;
+        margin: 22px 0 30px;
+      }
+      ul {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+        color: var(--muted);
+        font-size: 22px;
+      }
+      li {
+        position: relative;
+        margin: 14px 0;
+        padding-left: 32px;
+      }
+      li::before {
+        content: "";
+        position: absolute;
+        left: 2px;
+        top: 0.5em;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      .frame {
+        padding: 12px;
+        border-radius: 28px;
+        background: var(--bg);
+        box-shadow:
+          -8px -8px 18px var(--light),
+          8px 8px 18px var(--dark);
+      }
+      iframe {
+        display: block;
+        width: 420px;
+        height: 740px;
+        border: 0;
+        border-radius: 18px;
+      }
+
+      .tile {
+        box-sizing: border-box;
+        width: 440px;
+        height: 280px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 14px;
+        padding: 0 40px;
+      }
+      .tile .brand {
+        color: var(--text);
+        font-size: 25px;
+        gap: 14px;
+        white-space: nowrap;
+      }
+      .tile .brand img {
+        width: 56px;
+        height: 56px;
+      }
+      .tile p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 19px;
+        line-height: 1.4;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const scenes = {
+        list: {
+          title: "Yıllardır biriken yer imlerini toparlayın",
+          points: [
+            "Tekrarları bulur, en eski kopyayı tutar",
+            "Açılmayan linkleri ayrı bir klasöre taşır",
+            "Her tarayıcının açabildiği yedek alır",
+          ],
+          folder: "100",
+        },
+        dead: {
+          title: "Ölü linkleri bulur, silmeden ayırır",
+          points: [
+            "Aynı anda altı linki dener",
+            "HEAD'i reddeden sunucuya GET ile bir kez daha sorar",
+            "Bot korumalı siteler yanlışlıkla silinmez",
+          ],
+          folder: "107",
+          async run(bm) {
+            // Görüntü ağa bağlı olmasın: yalnızca .invalid alan adı ölü sayılır
+            bm.checkUrl = async (url) => !url.includes(".invalid");
+            await bm.checkLinks();
+            clearTimeout(bm.statusTimeout); // sonuç mesajı görüntüde kalsın
+          },
+        },
+        bulk: {
+          title: "Toplu temizlik, tek tıkla",
+          points: [
+            "Tüm yer imlerindeki tekrarlar",
+            "Boş klasörler, aynı siteden gelen kayıtlar",
+            "Uzun süredir açılmayanlar için arşiv",
+          ],
+          folder: "100",
+          clicks: ["#bulk-operations"],
+        },
+        export: {
+          title: "Klasörleriyle yedekleyin, istediğiniz yere taşıyın",
+          points: [
+            "Chrome, Firefox, Edge ve Safari'nin içe aktardığı HTML",
+            "JSON, CSV, XML, Markdown ve TXT",
+            "İçe aktarırken önizleme ve çakışma seçimi",
+          ],
+          folder: "100",
+          dark: true,
+          clicks: ["#toggle-export-import"],
+        },
+        stats: {
+          title: "Arşivinizde ne var, görün",
+          points: [
+            "En çok kayıt tutulan siteler",
+            "Aylara göre eklenen yer imleri",
+            "Eklentiden en sık açtıklarınız",
+          ],
+          // İstatistik seçili klasöre bakar; birden çok siteli olan "Geliştirme"
+          folder: "100",
+          clicks: ["#toggle-stats", '.stats-tab[data-tab="domains"]'],
+        },
+      };
+
+      const name = new URLSearchParams(location.search).get("scene") || "list";
+      const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      if (name === "tile") {
+        document.body.innerHTML = `
+          <div class="tile">
+            <div class="brand"><img src="../icon.png" alt="" /> Bookmark Manager Pro</div>
+            <p>Tekrarları siler, ölü linkleri ayırır, klasörleri sıralar ve her tarayıcıya yedekler.</p>
+          </div>`;
+      } else {
+        const scene = scenes[name];
+        document.body.classList.toggle("dark", !!scene.dark);
+        // Popup aynı kökenden açılır; tema ve klasörü yüklenmeden önce ayarla
+        localStorage.clear();
+        localStorage.setItem("theme", scene.dark ? "dark" : "light");
+        localStorage.setItem("lastFolder", scene.folder);
+
+        const shot = document.createElement("div");
+        shot.className = "shot";
+        shot.innerHTML = `
+          <div>
+            <div class="brand"><img src="../icon.png" alt="" /> Bookmark Manager Pro</div>
+            <h1></h1>
+            <ul></ul>
+          </div>
+          <div class="frame"><iframe src="../popup.html" title="Popup"></iframe></div>`;
+        shot.querySelector("h1").textContent = scene.title;
+        for (const point of scene.points) {
+          shot.querySelector("ul").append(Object.assign(document.createElement("li"), { textContent: point }));
+        }
+        document.body.append(shot);
+
+        const iframe = shot.querySelector("iframe");
+        iframe.addEventListener("load", async () => {
+          const win = iframe.contentWindow;
+          // Popup klasörleri ve listeyi async yükler: ilk satır görünene kadar bekle
+          while (!win.bookmarkManager || !win.document.querySelector(".bookmark-item")) {
+            await wait(50);
+          }
+          const bm = win.bookmarkManager;
+          if (bm.folderSelect.value !== scene.folder) {
+            bm.openFolder(scene.folder);
+            await wait(300);
+          }
+          for (const selector of scene.clicks || []) {
+            win.document.querySelector(selector).click();
+            await wait(300);
+          }
+          await scene.run?.(bm);
+          document.title = "ready";
+        });
+      }
+    </script>
+  </body>
+</html>

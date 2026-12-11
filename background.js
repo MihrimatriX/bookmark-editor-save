@@ -1,4 +1,5 @@
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+// Node'da (test.js) chrome yoktur; dinleyici yalnızca eklentide kurulur
+globalThis.chrome?.runtime?.onMessage.addListener((message, sender, sendResponse) => {
   if (message.action !== "saveLive") return;
 
   (async () => {
@@ -51,16 +52,16 @@ async function savePageContent(url, title) {
 
   try {
     const response = await fetch(url);
-    const html = await response.text();
+    // 404/500 sayfası da HTML döner; onu "kaydedildi" saymamak için
+    if (!response.ok) throw new Error(`sunucu ${response.status} döndü`);
 
-    const sanitizedTitle = title.replace(/[^a-z0-9]/gi, "_").toLowerCase();
-    const finalFileName = `${sanitizedTitle}.html`;
-
-    const dataUrl = "data:text/html;charset=utf-8," + encodeURIComponent(html);
+    // Ham baytlar: sayfa UTF-8 değilse (ör. windows-1254) de bozulmadan kaydedilir.
+    // Base64, encodeURIComponent'in Türkçe karakterleri katlayarak şişirmesinden çok daha küçük.
+    const bytes = new Uint8Array(await response.arrayBuffer());
 
     await chrome.downloads.download({
-      url: dataUrl,
-      filename: finalFileName,
+      url: "data:text/html;base64," + toBase64(bytes),
+      filename: fileNameFor(title, url),
       saveAs: false,
       conflictAction: "uniquify",
     });
@@ -74,3 +75,29 @@ async function savePageContent(url, title) {
     };
   }
 }
+
+// Harf ve rakamlar (Türkçe dahil) kalır, gerisi tek "_" olur.
+// Başlık boşsa ya da işe yarar karakter kalmazsa site adı kullanılır.
+function fileNameFor(title, url) {
+  const clean = (text) =>
+    String(text ?? "")
+      .replace(/[^\p{L}\p{N}]+/gu, "_")
+      .replace(/^_+|_+$/g, "")
+      .slice(0, 100);
+  let host = "";
+  try {
+    host = new URL(url).hostname;
+  } catch {}
+  return `${clean(title) || clean(host) || "sayfa"}.html`;
+}
+
+// btoa yalnızca "binary string" alır; büyük sayfada yığın taşmasın diye parça parça çevrilir
+function toBase64(bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+if (typeof module !== "undefined") module.exports = { fileNameFor, toBase64 };

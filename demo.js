@@ -140,6 +140,11 @@ if (!globalThis.chrome?.bookmarks) {
         a.click();
       }),
     },
+    // Web sayfasında eklenti izni kavramı yok; link kontrolü izin sormadan çalışsın
+    permissions: {
+      request: api(() => true),
+      contains: api(() => true),
+    },
     runtime: {
       lastError: undefined,
       getURL: (path) => new URL(path.replace(/^\//, ""), location.href).href,

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gizlilik Politikası · Bookmark Manager Pro</title>
+    <meta
+      name="description"
+      content="Bookmark Manager Pro hangi verileri kullanır, nerede tutar ve nereye gönderir."
+    />
+    <link rel="icon" href="icon.png" />
+    <style>
+      :root {
+        --bg: #e0e5ec;
+        --text: #2d3436;
+        --muted: #5f6b70;
+        --accent-2: #5b3fd6;
+        --dark: #a3b1c6;
+        --code-bg: #d5dbe3;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1a1f24;
+          --text: #ecf0f1;
+          --muted: #b2bec3;
+          --accent-2: #a594ff;
+          --dark: rgba(0, 0, 0, 0.45);
+          --code-bg: #14181c;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--text);
+        font: 17px/1.65 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 40px 16px 64px;
+      }
+      a {
+        color: var(--accent-2);
+      }
+      h1 {
+        font-size: 2rem;
+        line-height: 1.2;
+        margin: 20px 0 4px;
+      }
+      h2 {
+        margin-top: 40px;
+        font-size: 1.25rem;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--muted);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .brand img {
+        width: 32px;
+        height: 32px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      code {
+        font-family: "Cascadia Code", Consolas, monospace;
+        font-size: 0.88em;
+        background: var(--code-bg);
+        padding: 1px 6px;
+        border-radius: 6px;
+      }
+      hr {
+        border: 0;
+        border-top: 1px solid var(--dark);
+        margin: 64px 0 0;
+      }
+      footer {
+        margin-top: 48px;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="brand" href="./"><img src="icon.png" alt="" /> Bookmark Manager Pro</a>
+
+      <h1>Gizlilik Politikası</h1>
+      <p class="meta">Son güncelleme: 11 Aralık 2026 · <a href="#english">English below</a></p>
+
+      <p>
+        Kısaca: eklenti yer imlerinizi hiçbir sunucuya göndermez, hesap istemez,
+        reklam ya da analiz aracı içermez. Her şey kendi tarayıcınızda olur.
+      </p>
+
+      <h2>Hangi verilere erişiyor?</h2>
+      <p>
+        <strong>Yer imleri.</strong> Eklenti yer imlerinizi Chrome'un
+        <code>chrome.bookmarks</code> API'siyle okur ve düzenler. Ayrı bir kopya
+        tutmaz. Yer imlerinizin cihazlar arasında eşitlenip eşitlenmeyeceğini
+        eklenti değil, Chrome'daki kendi senkronizasyon ayarınız belirler.
+      </p>
+      <p>
+        <strong>Açık sekmeler.</strong> Yalnızca siz "Sekmeler" ya da ⭐
+        düğmesine bastığınızda, açık sekmelerin başlığı ve adresi yer imi olarak
+        kaydedilmek için okunur.
+      </p>
+
+      <h2>Tarayıcınızda ne saklıyor?</h2>
+      <p>
+        Eklentinin kendi yerel deposunda (<code>localStorage</code>) üç şey
+        durur: en son seçtiğiniz klasör, açık ya da koyu tema tercihiniz ve
+        "En çok kullanılanlar" istatistiği için eklentiden açtığınız yer
+        imlerinin başlığı, açılma sayısı ve son açılma zamanı. Bu veriler
+        cihazınızdan çıkmaz. Eklentiyi kaldırdığınızda silinir.
+      </p>
+
+      <h2>İnternete ne zaman bağlanıyor?</h2>
+      <p>Yalnızca siz şu iki özellikten birini çalıştırdığınızda:</p>
+      <ul>
+        <li>
+          <strong>Link kontrolü:</strong> seçili klasördeki her yer iminin
+          adresine, açılıp açılmadığını görmek için bir istek gider.
+        </li>
+        <li>
+          <strong>Canlı kaydetme:</strong> seçili klasördeki sayfalar indirilip
+          İndirilenler klasörünüze kaydedilir.
+        </li>
+      </ul>
+      <p>
+        İstekler yalnızca yer imlerinizin kendi adreslerine gider; bu sitelere
+        sizin tarayıcınızdan normal bir ziyaret gibi ulaşılır. Bu iki özellik
+        için gereken "tüm sitelere erişim" izni kurulumda istenmez, özelliği ilk
+        kullandığınızda sorulur. İzni <code>chrome://extensions</code>
+        sayfasından istediğiniz zaman geri alabilirsiniz.
+      </p>
+      <p>
+        Listedeki site simgeleri Chrome'un kendi simge önbelleğinden gelir;
+        bunun için de dışarıya istek atılmaz.
+      </p>
+
+      <h2>Dışa ve içe aktarma</h2>
+      <p>
+        Dışa aktardığınız dosyalar doğrudan bilgisayarınıza indirilir. İçe
+        aktarırken seçtiğiniz dosya tarayıcıda okunur ve hiçbir yere yüklenmez.
+      </p>
+
+      <h2>Kimseyle paylaşılmaz</h2>
+      <p>
+        Eklentinin geliştiricisi dahil hiç kimse verilerinizi görmez. Veriler
+        satılmaz, aktarılmaz, reklam ya da kredi değerlendirmesi gibi amaçlarla
+        kullanılmaz.
+      </p>
+
+      <h2>Bu web sitesi ve demo</h2>
+      <p>
+        Bu site GitHub Pages'te barındırılır. GitHub, ziyaretlerin standart
+        sunucu kayıtlarını kendi
+        <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">gizlilik bildirimine</a>
+        göre tutabilir. Ana sayfadaki demo gerçek yer imlerinize erişmez, örnek
+        verilerle çalışır. Demodaki site simgeleri Google'ın simge servisinden
+        yüklenir.
+      </p>
+
+      <h2>İletişim</h2>
+      <p>
+        Sorularınızı
+        <a href="https://github.com/MihrimatriX/bookmark-editor-save/issues">GitHub Issues</a>
+        üzerinden iletebilirsiniz. Bu politika değişirse güncel hali bu sayfada,
+        yeni tarihiyle yayımlanır.
+      </p>
+
+      <hr />
+
+      <section id="english" lang="en">
+        <h1>Privacy Policy</h1>
+        <p class="meta">Last updated: December 11, 2026</p>
+
+        <p>
+          In short: the extension never sends your bookmarks to any server. It
+          needs no account and contains no ads or analytics. Everything happens
+          in your own browser.
+        </p>
+
+        <h2>What it accesses</h2>
+        <p>
+          <strong>Bookmarks.</strong> The extension reads and edits your
+          bookmarks through Chrome's <code>chrome.bookmarks</code> API and keeps
+          no separate copy. Whether bookmarks sync between devices depends on
+          your own Chrome sync settings, not on the extension.
+        </p>
+        <p>
+          <strong>Open tabs.</strong> Only when you press "Sekmeler" (save tabs)
+          or ⭐ are the titles and addresses of your open tabs read, so they can
+          be saved as bookmarks.
+        </p>
+
+        <h2>What it stores in your browser</h2>
+        <p>
+          The extension's own <code>localStorage</code> holds three things: the
+          folder you last selected, your light or dark theme choice, and, for
+          the "most used" statistics, the title, open count and last-opened time
+          of bookmarks you open from the extension. This data never leaves your
+          device and is removed when you uninstall the extension.
+        </p>
+
+        <h2>When it connects to the internet</h2>
+        <p>Only when you run one of these two features:</p>
+        <ul>
+          <li>
+            <strong>Link check:</strong> one request goes to each bookmark's
+            address in the selected folder to see whether it still opens.
+          </li>
+          <li>
+            <strong>Live save ("Canlı"):</strong> the pages in the selected
+            folder are downloaded into your Downloads folder.
+          </li>
+        </ul>
+        <p>
+          Requests go only to your bookmarks' own addresses, the same way your
+          browser would visit them. The "access all sites" permission these
+          features need is not requested at install time; Chrome asks for it
+          the first time you use one of them. You can revoke it at any time
+          from <code>chrome://extensions</code>.
+        </p>
+        <p>
+          Site icons in the list come from Chrome's own icon cache, which makes
+          no outside requests.
+        </p>
+
+        <h2>Export and import</h2>
+        <p>
+          Exported files are downloaded straight to your computer. A file you
+          import is read inside the browser and uploaded nowhere.
+        </p>
+
+        <h2>Not shared with anyone</h2>
+        <p>
+          No one, including the developer, sees your data. It is not sold, not
+          transferred, and not used for advertising, creditworthiness or any
+          purpose unrelated to the extension's features.
+        </p>
+
+        <h2>This website and the demo</h2>
+        <p>
+          This site is hosted on GitHub Pages. GitHub may keep standard server
+          logs of visits under its
+          <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacy statement</a>.
+          The demo on the home page uses sample data and cannot access your real
+          bookmarks. Site icons in the demo are loaded from Google's favicon
+          service.
+        </p>
+
+        <h2>Contact</h2>
+        <p>
+          Send questions through
+          <a href="https://github.com/MihrimatriX/bookmark-editor-save/issues">GitHub Issues</a>.
+          If this policy changes, the new version is published on this page
+          with a new date.
+        </p>
+      </section>
+
+      <footer>
+        <a href="./">Ana sayfa</a> ·
+        <a href="https://github.com/MihrimatriX/bookmark-editor-save">Kaynak kod</a>
+      </footer>
+    </main>
+  </body>
+</html>
