@@ -241,12 +241,30 @@ class BookmarkManager {
     return folderId;
   }
 
+  // Link kontrolü ve "Canlı" başka sitelere istek atar. Bu erişim kurulumda değil,
+  // özellik ilk kullanıldığında istenir; Chrome izin zaten verilmişse tekrar sormaz.
+  // request() kullanıcı tıklamasının içinde çalışmalı: bu metottan önce await olmamalı.
+  async ensureHostAccess() {
+    let granted = false;
+    try {
+      granted = await chrome.permissions.request({ origins: ["<all_urls>"] });
+    } catch {
+      // izin istenemedi: aşağıdaki mesaj gösterilir
+    }
+    if (!granted) {
+      this.showStatus("Bu özellik için sitelere erişim izni gerekiyor.", "error");
+    }
+    return granted;
+  }
+
+  // Erişilemeyen yer imlerini döndürür; klasör yoksa ya da izin verilmezse null
   async checkLinks() {
     const folderId = this.folderSelect.value;
     if (!folderId) {
       this.showStatus("Lütfen bir klasör seçin!", "error");
-      return [];
+      return null;
     }
+    if (!(await this.ensureHostAccess())) return null;
 
     const invalid = [];
     try {
@@ -947,6 +965,7 @@ class BookmarkManager {
   // Silmek yerine taşır: 403/bot korumalı siteler yanlışlıkla "ölü" görünebilir
   async isolateDeadLinks(folderId) {
     const invalid = await this.checkLinks();
+    if (!invalid) return; // sebebi checkLinks zaten gösterdi
     if (!invalid.length) return "Ölü link bulunamadı";
     if (!confirm(`${invalid.length} erişilemeyen link "Ölü Linkler" klasörüne taşınsın mı?`)) {
       return;
@@ -1834,6 +1853,8 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
         this.showStatus("Lütfen bir klasör seçin!", "error");
         return;
       }
+      // İndirmeyi service worker yapar ama izin eklentinin tamamı için geçerlidir
+      if (!(await this.ensureHostAccess())) return;
 
       try {
         saveButton.disabled = true;

@@ -33,4 +33,18 @@ assert.strictEqual(m.normalizeUrl("javascript:void(0)"), "javascript:void(0)");
 assert.ok(m.isImportableUrl("https://a.com"));
 assert.ok(!m.isImportableUrl("javascript:alert(1)"));
 
+// "Canlı" dosya adları: Türkçe harf kalır, boş başlıkta site adına düşer
+const { fileNameFor, toBase64 } = require("./background.js");
+assert.strictEqual(fileNameFor("Ölü Linkler: 2026/12", "https://a.com"), "Ölü_Linkler_2026_12.html");
+assert.strictEqual(fileNameFor("", "https://www.a.com/x"), "www_a_com.html");
+assert.strictEqual(fileNameFor("???", "not a url"), "sayfa.html");
+
+// Base64 parça sınırını (32 KB) aşan, UTF-8 çok baytlı içerik
+const page = Buffer.from("<p>çğıöşü</p>".repeat(5000));
+assert.strictEqual(toBase64(new Uint8Array(page)), page.toString("base64"));
+
+// Mağaza kısa açıklaması 132 karakterle sınırlı
+const manifest = require("./manifest.json");
+assert.ok(manifest.description.length <= 132, "manifest açıklaması çok uzun");
+
 console.log("OK");

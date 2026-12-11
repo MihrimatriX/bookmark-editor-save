@@ -345,6 +345,10 @@
 ├── demo.js         Bu sayfadaki demo için sahte chrome.* API'si
 ├── test.js         node test.js ile çalışan küçük kontroller
 ├── index.html      Şu an okuduğunuz sayfa
+├── privacy.html    Gizlilik politikası
+├── scripts/pack.js Chrome Web Mağazası için ZIP paketi hazırlar
+├── store/          Mağaza görselleri ve açıklama metinleri
+├── LICENSE         MIT lisansı
 └── icon.png</code></pre>
       <p>
         <code>popup.js</code> içindeki <code>BookmarkManager</code> sınıfı her
@@ -378,26 +382,29 @@
             <tr><td><code>tabs</code></td><td>Açık sekmeleri kaydetmek, yer imlerini sekmede açmak.</td></tr>
             <tr><td><code>downloads</code></td><td>Dışa aktarılan dosyaları ve Canlı kaydedilen sayfaları indirmek.</td></tr>
             <tr><td><code>favicon</code></td><td>Listede sitelerin simgelerini göstermek.</td></tr>
-            <tr><td><code>&lt;all_urls&gt;</code></td><td>Link kontrolü ve Canlı kaydetme için sayfalara istek atmak.</td></tr>
+            <tr><td><code>&lt;all_urls&gt;</code> (isteğe bağlı)</td><td>Link kontrolü ve Canlı kaydetme için sayfalara istek atmak. Kurulumda istenmez, bu özelliklerden birini ilk kullandığınızda sorulur.</td></tr>
           </tbody>
         </table>
       </div>
       <p>
         Eklenti yer imlerinizi hiçbir yere göndermez. Dışarıya çıkan istekler
         yalnızca link kontrolü ya da Canlı kaydetme sırasında, yer imlerinin
-        kendi adreslerine gider.
+        kendi adreslerine gider. Ayrıntılar
+        <a href="privacy.html">gizlilik politikasında</a>.
       </p>
 
       <h3>Testler</h3>
       <p>
         Chrome gerektirmeyen yardımcılar (CSV, HTML kaçışı, Netscape yedeği, tekrar anahtarı, içe
-        aktarma filtresi) Node ile kontrol edilir:
+        aktarma filtresi, Canlı kaydetmedeki dosya adları) Node ile kontrol edilir:
       </p>
       <pre><code>node test.js</code></pre>
 
       <footer>
         <a href="https://github.com/MihrimatriX">MihrimatriX</a> tarafından yazıldı ·
-        <a href="https://github.com/MihrimatriX/bookmark-editor-save">Kaynak kod</a>
+        <a href="https://github.com/MihrimatriX/bookmark-editor-save">Kaynak kod</a> ·
+        <a href="privacy.html">Gizlilik</a> ·
+        <a href="https://github.com/MihrimatriX/bookmark-editor-save/blob/main/LICENSE">MIT lisansı</a>
       </footer>
     </main>
   </body>

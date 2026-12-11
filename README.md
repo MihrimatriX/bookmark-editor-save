@@ -54,7 +54,16 @@ bookmark-editor-save/
 ├── background.js   Service worker that downloads pages for "Canlı"
 ├── demo.js         Fake chrome.* API used only by the GitHub Pages demo
 ├── index.html      The GitHub Pages site
+├── privacy.html    Privacy policy (Turkish and English), linked from the store listing
 ├── test.js         Checks for helpers that don't need Chrome
+├── scripts/
+│   └── pack.js     Builds the Chrome Web Store ZIP
+├── store/
+│   ├── listing.md  Text and answers for the store's developer dashboard
+│   ├── shots.html  Source of the store screenshots
+│   ├── render.js   Renders the screenshots with headless Chrome
+│   └── *.png       Screenshots (1280×800) and promo tile (440×280)
+├── LICENSE         MIT
 └── icon.png
 ```
 
@@ -70,9 +79,9 @@ bookmark-editor-save/
 | `tabs` | Saving open tabs, opening bookmarks in tabs |
 | `downloads` | Saving exports and "Canlı" pages |
 | `favicon` | Showing site icons in the list |
-| `<all_urls>` | Link checks and "Canlı" downloads |
+| `<all_urls>` (optional) | Link checks and "Canlı" downloads |
 
-Network requests only go to your bookmarks' own URLs, and only when you run a link check or "Canlı".
+`<all_urls>` is an optional host permission. Chrome does not ask for it at install time; it asks the first time you run a link check or "Canlı", and you can revoke it from `chrome://extensions`. Network requests only go to your bookmarks' own URLs, and only when you run one of those two features. The full policy is in [privacy.html](https://mihrimatrix.github.io/bookmark-editor-save/privacy.html).
 
 ### Tests
 
@@ -80,8 +89,23 @@ Network requests only go to your bookmarks' own URLs, and only when you run a li
 node test.js
 ```
 
-The script checks CSV round-trips, HTML escaping, the Netscape export, the duplicate key and the import URL filter.
+The script checks CSV round-trips, HTML escaping, the Netscape export, the duplicate key, the import URL filter, the file names "Canlı" saves pages under, and the length of the store description in `manifest.json`.
 
 ### GitHub Pages
 
-The site is served from the root of `main`. `index.html` is the guide, and its demo is an iframe pointing at `popup.html`.
+The site is served from the root of `main`. `index.html` is the guide, and its demo is an iframe pointing at `popup.html`. `privacy.html` is the privacy policy.
+
+### Publishing to the Chrome Web Store
+
+```bash
+node scripts/pack.js     # writes dist/bookmark-manager-pro-<version>.zip
+node store/render.js     # optional: re-renders the store images, needs Chrome
+```
+
+The ZIP holds only what the extension runs: the manifest, popup, service worker and icon. The demo, site, tests and store images stay out, and the `demo.js` script tag is removed from the packaged `popup.html`. The script stops if the version in the popup footer does not match `manifest.json`, so bump both together.
+
+[store/listing.md](store/listing.md) has the description, permission justifications and privacy answers to paste into the developer dashboard.
+
+## License
+
+[MIT](LICENSE)

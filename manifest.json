@@ -1,15 +1,15 @@
 {
   "manifest_version": 3,
   "name": "Bookmark Manager Pro",
-  "version": "1.1",
-  "description": "Save and manage your bookmarks efficiently.",
+  "version": "1.2",
+  "description": "Clean up years of bookmarks: remove duplicates, set dead links aside, sort folders and back up to any browser.",
   "icons": {
     "16": "icon.png",
     "48": "icon.png",
     "128": "icon.png"
   },
   "permissions": ["bookmarks", "tabs", "downloads", "favicon"],
-  "host_permissions": ["<all_urls>"],
+  "optional_host_permissions": ["<all_urls>"],
   "background": {
     "service_worker": "background.js"
   },
