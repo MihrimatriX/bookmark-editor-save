@@ -7,6 +7,7 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
+const chrome = require("../scripts/chrome.js");
 
 const root = path.join(__dirname, "..");
 const shots = [
@@ -17,21 +18,6 @@ const shots = [
   ["screenshot-5-stats.png", "stats", 1280, 800],
   ["promo-440x280.png", "tile", 440, 280],
 ];
-
-const chrome =
-  process.env.CHROME ||
-  [
-    "C:/Program Files/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",
-    "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-    "/usr/bin/google-chrome",
-    "/usr/bin/chromium",
-  ].find((p) => fs.existsSync(p));
-if (!chrome) {
-  console.error("Chrome bulunamadı. Yolunu CHROME ortam değişkeniyle verin.");
-  process.exit(1);
-}
 
 const types = {
   ".html": "text/html; charset=utf-8",

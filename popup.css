@@ -792,7 +792,7 @@ h3 {
 
 .action-btn {
   height: 36px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: none;
   border-radius: 6px;
   background: var(--surface-color);
@@ -878,6 +878,8 @@ h3 {
 }
 
 .progress-info {
+  display: flex;
+  justify-content: space-between;
   font-size: 11px;
   margin-bottom: 6px;
 }
@@ -895,12 +897,30 @@ h3 {
   color: var(--text-color);
   z-index: 1000;
   font-size: 12px;
+  width: max-content;
+  max-width: calc(100% - 64px);
   opacity: 0;
-  transition: opacity 0.3s ease;
+  visibility: hidden; /* görünmeyen "Geri Al" tıklanmasın */
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s;
 }
 
 .status.show {
   opacity: 1;
+  visibility: visible;
+}
+
+.status button {
+  margin-left: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--secondary-color);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .status.success {

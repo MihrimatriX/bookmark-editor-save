@@ -24,17 +24,68 @@ assert.ok(html.includes("<H3 ADD_DATE="));
 assert.ok(html.includes(">F&#60;1&#62;</H3>"));
 assert.ok(html.includes('HREF="https://a.com/?x=1&#38;y=2" ADD_DATE="1"'));
 
-// Tekrar anahtarı: host harfi, #çapa ve sondaki / fark etmez; www ve protokol fark eder
-assert.strictEqual(m.normalizeUrl("https://GitHub.com/"), m.normalizeUrl("https://github.com#top"));
-assert.notStrictEqual(m.normalizeUrl("https://www.a.com"), m.normalizeUrl("https://a.com"));
+// Tekrar anahtarı: host harfi, boş # ve sondaki / fark etmez; www, sorgu ve # sonrası fark eder
+assert.strictEqual(m.normalizeUrl("https://GitHub.com/"), m.normalizeUrl("https://github.com#"));
+for (const [a, b] of [
+  ["https://www.a.com", "https://a.com"],
+  ["https://mail.google.com/mail/u/0/#label/Fatura", "https://mail.google.com/mail/u/0/#label/Is"],
+  ["https://docs.google.com/spreadsheets/d/X/edit#gid=0", "https://docs.google.com/spreadsheets/d/X/edit#gid=9"],
+  ["https://a.com/?yol=x/", "https://a.com/?yol=x"],
+]) {
+  assert.notStrictEqual(m.normalizeUrl(a), m.normalizeUrl(b));
+}
 assert.strictEqual(m.normalizeUrl("javascript:void(0)"), "javascript:void(0)");
 
 // İçe aktarma güven sınırı
 assert.ok(m.isImportableUrl("https://a.com"));
 assert.ok(!m.isImportableUrl("javascript:alert(1)"));
 
+// Arama Türkçe harflerde büyük/küçük ve aksan ayırmaz; işaretlenirse ayırır
+const finds = (title, query, exact = false) =>
+  m.matchesSearch({ title, url: "https://x.com" }, query, "title", false, exact);
+for (const [title, query] of [
+  ["İstanbul Rehberi", "istanbul"],
+  ["Işık Üniversitesi", "ışık"],
+  ["ISPARTA", "ısparta"],
+  ["GITHUB", "github"],
+  ["Öğrenci işleri", "ogrenci"],
+]) {
+  assert.ok(finds(title, query), `${query} → ${title}`);
+}
+assert.ok(!finds("İstanbul", "ankara"));
+assert.ok(!finds("İstanbul", "istanbul", true));
+
+// Klasör yapısı: JSON'da iç içe, düz biçimlerde yol olarak; JSON geri okununca aynı ağaç
+const tree = [
+  {
+    title: "Ust",
+    children: [
+      { title: "B", url: "https://b.com/", dateAdded: 1 },
+      { title: "A", url: "https://a.com/", dateAdded: 2 },
+      { title: "Alt", children: [{ title: "C", url: "https://c.com/", dateAdded: 3 }] },
+    ],
+  },
+];
+const flat = m.flattenWithFolders(tree);
+assert.deepStrictEqual(flat.map((b) => b.folder), ["Ust", "Ust", "Ust / Alt"]);
+const json = m.generateJSONExport(flat, "Ust", "", false, false, m.sortTree(tree, "alphabetical"));
+const [top] = m.parseJSONImport(json).bookmarks;
+assert.deepStrictEqual(top.children.map((c) => c.title), ["Alt", "A", "B"]);
+assert.strictEqual(top.children[0].children[0].url, "https://c.com/");
+assert.ok(m.generateCSVExport(flat, false, false).includes('"Ust / Alt"'));
+assert.ok(m.generateXMLExport(flat, "x", "").includes("<folder>Ust / Alt</folder>"));
+
+// Arşiv: eklentiden açılan yer imi, Chrome'un dateLastUsed'ı boş olsa da "kullanılıyor"
+m.usageData = { 7: { lastUsed: "2026-12-01T00:00:00.000Z" } };
+assert.strictEqual(m.lastActivity({ id: "7", dateAdded: 1 }), Date.parse("2026-12-01T00:00:00.000Z"));
+assert.strictEqual(m.lastActivity({ id: "8", dateAdded: 5, dateLastUsed: 9 }), 9);
+
 // "Canlı" dosya adları: Türkçe harf kalır, boş başlıkta site adına düşer
-const { fileNameFor, toBase64 } = require("./background.js");
+const { fileNameFor, toBase64, mimeOf, summary, EXTENSIONS } = require("./background.js");
+assert.strictEqual(fileNameFor("Rapor", "", EXTENSIONS[mimeOf("Application/PDF; x=1")]), "Rapor.pdf");
+assert.strictEqual(EXTENSIONS[mimeOf(null)], "html");
+assert.strictEqual(EXTENSIONS[mimeOf("application/x-msdownload")], undefined);
+assert.strictEqual(summary(2, ["A"]), "2 sayfa kaydedildi, 1 sayfa alınamadı: A");
 assert.strictEqual(fileNameFor("Ölü Linkler: 2026/12", "https://a.com"), "Ölü_Linkler_2026_12.html");
 assert.strictEqual(fileNameFor("", "https://www.a.com/x"), "www_a_com.html");
 assert.strictEqual(fileNameFor("???", "not a url"), "sayfa.html");
@@ -42,6 +93,28 @@ assert.strictEqual(fileNameFor("???", "not a url"), "sayfa.html");
 // Base64 parça sınırını (32 KB) aşan, UTF-8 çok baytlı içerik
 const page = Buffer.from("<p>çğıöşü</p>".repeat(5000));
 assert.strictEqual(toBase64(new Uint8Array(page)), page.toString("base64"));
+
+// CRX3: başlıktaki imza, gömülü açık anahtarla ZIP'i doğrulamalı
+const crypto = require("crypto");
+const { crx, extensionId } = require("./scripts/crx.js");
+const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+const zip = Buffer.from("PK sahte zip");
+const signed = crx(zip, privateKey);
+assert.strictEqual(signed.toString("latin1", 0, 4), "Cr24");
+assert.strictEqual(signed.readUInt32LE(4), 3);
+const header = signed.subarray(12, 12 + signed.readUInt32LE(8));
+assert.ok(signed.subarray(12 + header.length).equals(zip));
+const signedData = header.subarray(-18); // SignedData { crx_id (16 bayt) }
+const signature = header.subarray(-18 - 4 - 256, -18 - 4); // 4: signed_header_data etiketi + boyu
+assert.ok(
+  crypto.verify(
+    "sha256",
+    Buffer.concat([Buffer.from("CRX3 SignedData\0"), Buffer.from([18, 0, 0, 0]), signedData, zip]),
+    publicKey,
+    signature,
+  ),
+);
+assert.match(extensionId(privateKey), /^[a-p]{32}$/);
 
 // Mağaza kısa açıklaması 132 karakterle sınırlı
 const manifest = require("./manifest.json");

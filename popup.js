@@ -1,3 +1,7 @@
+// Sunucu yanıt verdi ama bizi içeri almadı: giriş isteyen, bot korumalı ya da o an yoğun
+// site. Sayfa yerinde duruyor, ölü sayılmaz.
+const GUARDED_STATUSES = new Set([401, 402, 403, 406, 407, 429, 451, 503, 999]);
+
 class BookmarkManager {
   constructor() {
     this.initializeElements();
@@ -93,8 +97,7 @@ class BookmarkManager {
     this.filteredBookmarks = [];
     this.itemsById = new Map();
     this.usageData = this.loadUsageData();
-
-    this.progressContainer.style.display = "none";
+    this.checkResults = new Map(); // yer imi id → link açılıyor mu
   }
 
   bindEvents() {
@@ -211,23 +214,27 @@ class BookmarkManager {
 
     // Arka plandaki "Canlı" kaydetmenin ilerlemesi
     chrome.runtime.onMessage.addListener((message) => {
-      if (message.type === "saveProgress") {
-        this.updateProgress(
-          message.current,
-          message.total,
-          "Sayfalar kaydediliyor...",
-        );
+      if (message.type !== "saveProgress") return;
+      this.updateProgress(
+        message.current,
+        message.total,
+        "Sayfalar kaydediliyor...",
+      );
+      if (message.done) {
+        this.hideProgress();
+        this.showStatus(message.message, message.failed ? "warning" : "success");
       }
     });
   }
 
-  // Butonlardan çağrılan async işler: dönen metni başarı, hatayı hata olarak göster
+  // Butonlardan çağrılan async işler: dönen metni başarı, hatayı hata olarak göster.
+  // { message, undo } dönerse mesajın yanında "Geri Al" düğmesi çıkar.
   async runSafely(task) {
     try {
-      const message = await task();
-      if (typeof message === "string" && message) {
-        this.showStatus(message, "success");
-      }
+      const result = await task();
+      const { message, undo } =
+        typeof result === "string" ? { message: result } : result || {};
+      if (message) this.showStatus(message, "success", undo);
     } catch (error) {
       this.showStatus(error.message || "İşlem başarısız", "error");
     }
@@ -257,36 +264,46 @@ class BookmarkManager {
     return granted;
   }
 
-  // Erişilemeyen yer imlerini döndürür; klasör yoksa ya da izin verilmezse null
+  // Erişilemeyen yer imlerini döndürür; kontrol yapılamadıysa null
   async checkLinks() {
     const folderId = this.folderSelect.value;
     if (!folderId) {
       this.showStatus("Lütfen bir klasör seçin!", "error");
       return null;
     }
-    if (!(await this.ensureHostAccess())) return null;
+    if (this.checking) {
+      this.showStatus("Link kontrolü zaten sürüyor", "warning");
+      return null;
+    }
 
-    const invalid = [];
+    this.checking = true;
     try {
-      this.progressContainer.style.display = "block";
+      if (!(await this.ensureHostAccess())) return null;
+      // Bağlantı yokken her link ölü görünür
+      if (!navigator.onLine) throw new Error("İnternet bağlantısı yok");
 
-      const bookmarks = await this.getBookmarksFromFolder(folderId);
-      const validBookmarks = bookmarks.filter((b) => b.url); // Sadece URL'si olan yer imlerini al
+      const bookmarks = (await this.getBookmarksFromFolder(folderId)).filter(
+        (b) => b.url,
+      );
+      const invalid = [];
       let checkedCount = 0;
 
-      // İstatistikleri sıfırla
-      this.updateStats({
-        total: validBookmarks.length,
-        checked: 0,
-        invalid: 0,
-      });
+      // Önceki kontrolün sonuçlarını sıfırla
+      bookmarks.forEach((b) => this.checkResults.delete(b.id));
+      this.bookmarksContainer
+        .querySelectorAll(".invalid")
+        .forEach((item) => item.classList.remove("invalid"));
+      this.updateLinkStats();
+      this.updateProgress(0, bookmarks.length, "Linkler kontrol ediliyor...");
 
       // Aynı anda 6 istek: tek tek beklemekten çok hızlı, siteleri de boğmaz
-      const queue = [...validBookmarks];
+      const queue = [...bookmarks];
       const worker = async () => {
         while (queue.length) {
           const bookmark = queue.shift();
-          if (!(await this.checkUrl(bookmark.url))) {
+          const alive = await this.checkUrl(bookmark.url);
+          this.checkResults.set(bookmark.id, alive);
+          if (!alive) {
             invalid.push(bookmark);
             // Geçersiz linki görsel olarak işaretle
             this.bookmarksContainer
@@ -294,28 +311,34 @@ class BookmarkManager {
               ?.classList.add("invalid");
           }
           checkedCount++;
-          this.updateStats({ checked: checkedCount, invalid: invalid.length });
+          this.updateLinkStats();
           this.updateProgress(
             checkedCount,
-            validBookmarks.length,
+            bookmarks.length,
             "Linkler kontrol ediliyor...",
           );
         }
       };
       await Promise.all(Array.from({ length: 6 }, worker));
 
+      if (!navigator.onLine) {
+        bookmarks.forEach((b) => this.checkResults.delete(b.id));
+        await this.loadBookmarks();
+        throw new Error("Kontrol sırasında internet bağlantısı koptu");
+      }
+
       this.showStatus(
         `${checkedCount} link kontrol edildi, ${invalid.length} geçersiz link bulundu.`,
         invalid.length > 0 ? "warning" : "success",
       );
+      return invalid;
     } catch (error) {
-      this.showStatus("Link kontrolü sırasında hata oluştu", "error");
+      this.showStatus(error.message || "Link kontrolü sırasında hata oluştu", "error");
+      return null;
     } finally {
-      setTimeout(() => {
-        this.progressContainer.style.display = "none";
-      }, 1000);
+      this.checking = false;
+      this.hideProgress();
     }
-    return invalid;
   }
 
   async checkUrl(url) {
@@ -328,7 +351,9 @@ class BookmarkManager {
           method,
           signal: AbortSignal.timeout(10000),
         });
+        response.body?.cancel().catch(() => {}); // yalnızca durum kodu gerekiyor
         if (response.ok) return true;
+        if (method === "GET") return GUARDED_STATUSES.has(response.status);
       } catch {
         // ağ hatası / zaman aşımı: sıradaki yöntemi dene
       }
@@ -336,31 +361,52 @@ class BookmarkManager {
     return false;
   }
 
-  showStatus(message, type = "success") {
+  showStatus(message, type = "success", undo) {
     const status = document.getElementById("status");
     status.textContent = message;
     status.className = "status show " + type;
+    if (undo) {
+      const button = document.createElement("button");
+      button.textContent = "Geri Al";
+      button.addEventListener("click", () => this.runSafely(undo), { once: true });
+      status.append(button);
+    }
 
     clearTimeout(this.statusTimeout);
-    this.statusTimeout = setTimeout(() => {
-      status.classList.remove("show");
-    }, 3000);
+    this.statusTimeout = setTimeout(
+      () => status.classList.remove("show"),
+      undo ? 10000 : 3000,
+    );
   }
 
   updateProgress(current, total, text = "İşleniyor...") {
     const percentage = total ? (current / total) * 100 : 0;
-    this.progressContainer.style.display = "block";
+    clearTimeout(this.progressTimeout);
+    this.progressContainer.classList.remove("hidden");
     this.progressBar.style.width = `${percentage}%`;
     this.progressText.textContent = text;
     this.progressCount.textContent = `${current}/${total}`;
   }
 
+  // Çubuğun son hali kısa süre görünsün, sonra kaybolsun
+  hideProgress() {
+    clearTimeout(this.progressTimeout);
+    this.progressTimeout = setTimeout(
+      () => this.progressContainer.classList.add("hidden"),
+      1000,
+    );
+  }
+
   async loadBookmarkFolders() {
     try {
-      const selected =
-        this.folderSelect.value || localStorage.getItem("lastFolder") || "";
-      const editorSelected = this.editorParent.value;
       const bookmarkTreeNodes = await this.getBookmarkTree();
+      // Eklenti ilk kez açılıyorsa boş liste yerine yer imi çubuğu gelsin
+      const selected =
+        this.folderSelect.value ||
+        (localStorage.getItem("lastFolder") ??
+          bookmarkTreeNodes[0]?.children?.[0]?.id ??
+          "");
+      const editorSelected = this.editorParent.value;
       this.folderSelect.innerHTML = '<option value="">Klasör Seçiniz</option>';
       this.addBookmarkFolders(bookmarkTreeNodes);
       this.folderSelect.value = selected;
@@ -440,11 +486,7 @@ class BookmarkManager {
       this.currentBookmarks = folderId
         ? await this.getBookmarksFromFolder(folderId)
         : [];
-      this.updateStats({
-        total: this.currentBookmarks.filter((b) => b.url).length,
-        checked: 0,
-        invalid: 0,
-      });
+      this.updateLinkStats();
       this.updateStatistics();
       if (this.isSearching()) return this.performSearch();
       this.filteredBookmarks = this.sortBookmarks(
@@ -498,6 +540,7 @@ class BookmarkManager {
             ? { title: values.title, url: values.url }
             : { title: values.title },
         );
+        if (values.url !== node.url) this.checkResults.delete(node.id);
         if (values.parentId !== node.parentId) {
           await chrome.bookmarks.move(node.id, { parentId: values.parentId });
         }
@@ -509,12 +552,30 @@ class BookmarkManager {
           ? `"${node.title}" silinsin mi?`
           : `"${node.title}" klasörü ve içindeki her şey silinsin mi?`;
         if (!confirm(question)) return;
+        const deleted = await chrome.bookmarks.getSubTree(node.id);
         await (node.url
           ? chrome.bookmarks.remove(node.id)
           : chrome.bookmarks.removeTree(node.id));
-        return "Silindi";
+        return { message: "Silindi", undo: () => this.restoreNodes(deleted) };
       }
     }
+  }
+
+  // Silinenleri eski yerlerine koyar. Küçük sıra önce: sonrakilerin yeri kaymasın.
+  // Ekleme tarihi bugün olur, Chrome eskisini yazmaya izin vermiyor.
+  async restoreNodes(nodes) {
+    for (const node of [...nodes].sort((a, b) => a.index - b.index)) {
+      await this.restoreNode(node, node.parentId, node.index);
+    }
+    return `${nodes.length} öğe geri alındı`;
+  }
+
+  async restoreNode({ title, url, children = [] }, parentId, index) {
+    const created = await chrome.bookmarks
+      .create({ parentId, index, title, url })
+      // Bu arada klasör kısaldıysa eski sıra geçersizdir; sona ekle
+      .catch(() => chrome.bookmarks.create({ parentId, title, url }));
+    for (const child of children) await this.restoreNode(child, created.id);
   }
 
   async goUp() {
@@ -571,6 +632,7 @@ class BookmarkManager {
     const isBookmark = url !== undefined;
     this.editorHeading.textContent = heading;
     this.editorName.value = title;
+    this.editorName.required = !isBookmark; // çubukta yalnız simgesi duran yer imleri başlıksızdır
     this.editorUrl.value = url || "";
     this.editorUrl.required = isBookmark;
     this.editorUrlField.classList.toggle("hidden", !isBookmark);
@@ -647,7 +709,7 @@ class BookmarkManager {
         const regex = new RegExp(query, flags);
         return this.checkRegexMatch(bookmark, regex, searchType);
       } else {
-        const searchQuery = isCaseSensitive ? query : query.toLowerCase();
+        const searchQuery = isCaseSensitive ? query : this.foldText(query);
         return this.checkTextMatch(
           bookmark,
           searchQuery,
@@ -657,7 +719,7 @@ class BookmarkManager {
       }
     } catch (error) {
       // Regex hatası durumunda normal arama yap
-      const searchQuery = isCaseSensitive ? query : query.toLowerCase();
+      const searchQuery = isCaseSensitive ? query : this.foldText(query);
       return this.checkTextMatch(
         bookmark,
         searchQuery,
@@ -687,16 +749,16 @@ class BookmarkManager {
   checkTextMatch(bookmark, query, searchType, isCaseSensitive) {
     const title = isCaseSensitive
       ? bookmark.title
-      : bookmark.title.toLowerCase();
+      : this.foldText(bookmark.title);
     const url = bookmark.url
       ? isCaseSensitive
         ? bookmark.url
-        : bookmark.url.toLowerCase()
+        : this.foldText(bookmark.url)
       : "";
     const domain = bookmark.url
       ? isCaseSensitive
         ? this.extractDomain(bookmark.url)
-        : this.extractDomain(bookmark.url).toLowerCase()
+        : this.foldText(this.extractDomain(bookmark.url))
       : "";
 
     switch (searchType) {
@@ -711,6 +773,16 @@ class BookmarkManager {
           title.includes(query) || url.includes(query) || domain.includes(query)
         );
     }
+  }
+
+  // Büyük/küçük harf ve aksan ayırmayan arama: "istanbul" → "İstanbul", "isik" → "Işık".
+  // Düz toLowerCase() "İ"yi iki karaktere böler, "I"yı da "ı" yapmaz.
+  foldText(text) {
+    return text
+      .toLocaleLowerCase("tr")
+      .replace(/ı/g, "i")
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "");
   }
 
   clearSearch() {
@@ -747,8 +819,6 @@ class BookmarkManager {
   // İstatistik fonksiyonları
   updateStatistics() {
     const bookmarks = this.currentBookmarks.filter((b) => b.url);
-    if (!bookmarks.length) return;
-
     this.updateOverviewStats(bookmarks);
     this.updateDomainStats(bookmarks);
     this.updateDateStats(bookmarks);
@@ -767,23 +837,22 @@ class BookmarkManager {
       const age = now - new Date(bookmark.dateAdded);
       return sum + age;
     }, 0);
-    const avgAge = Math.round(
-      totalAge / totalBookmarks / (1000 * 60 * 60 * 24),
-    );
+    const avgAge = totalBookmarks
+      ? Math.round(totalAge / totalBookmarks / (1000 * 60 * 60 * 24))
+      : 0;
 
     // En eski bookmark
-    const oldestBookmark = bookmarks.reduce((oldest, current) => {
-      return new Date(current.dateAdded) < new Date(oldest.dateAdded)
-        ? current
-        : oldest;
-    });
+    const oldest = bookmarks.reduce(
+      (min, b) => Math.min(min, b.dateAdded),
+      Infinity,
+    );
 
     document.getElementById("total-bookmarks").textContent = totalBookmarks;
     document.getElementById("unique-domains").textContent = uniqueDomains;
     document.getElementById("avg-age").textContent = `${avgAge} gün`;
-    document.getElementById("oldest-bookmark").textContent = new Date(
-      oldestBookmark.dateAdded,
-    ).toLocaleDateString("tr-TR");
+    document.getElementById("oldest-bookmark").textContent = totalBookmarks
+      ? new Date(oldest).toLocaleDateString("tr-TR")
+      : "-";
   }
 
   updateDomainStats(bookmarks) {
@@ -910,13 +979,15 @@ class BookmarkManager {
 
   // Tekrar tespitinde "aynı sayfa" sayılacak URL'lerin ortak anahtarı.
   // Tekrarları Sil, Tüm Tekrarlar ve içe aktarmadaki çakışma kontrolü bunu kullanır.
-  // Güvenli taraf: host küçük harf, #çapa ve sondaki / yok sayılır.
-  // www, http/https ve utm_* farklı sayfa sayılır (yanlışlıkla silmemek için).
+  // Güvenli taraf: yalnızca host harfi, boş # ve sondaki / yok sayılır.
+  // www, http/https, utm_* ve # sonrası farklı sayfa sayılır (yanlışlıkla silmemek için):
+  // Gmail etiketleri, Google Tablolar sayfaları ve birçok uygulama adresi # ile ayrılır.
   normalizeUrl(url) {
     try {
       const u = new URL(url);
-      u.hash = "";
-      return u.href.replace(/\/$/, "");
+      if (u.hash) return u.href;
+      u.hash = ""; // "sayfa#" → "sayfa"
+      return u.search ? u.href : u.href.replace(/\/$/, "");
     } catch {
       return url; // javascript: vb. ayrıştırılamayanlar olduğu gibi
     }
@@ -927,7 +998,7 @@ class BookmarkManager {
     const seen = new Set();
     const duplicates = [];
     const oldestFirst = bookmarks
-      .filter((b) => b.url)
+      .filter((b) => b.url && !b.unmodifiable) // kurum yöneticisinin eklediği silinemez
       .sort((a, b) => a.dateAdded - b.dateAdded);
     for (const bookmark of oldestFirst) {
       const key = this.normalizeUrl(bookmark.url);
@@ -936,9 +1007,27 @@ class BookmarkManager {
     }
 
     if (!duplicates.length) return "Tekrarlanan yer imi yok";
-    if (!confirm(`${duplicates.length} tekrarlanan yer imi silinsin mi?`)) return;
+    if (
+      !confirm(
+        `${duplicates.length} tekrarlanan yer imi silinsin mi? En eski kopyalar kalır.\n\n${this.listTitles(duplicates)}`,
+      )
+    ) {
+      return;
+    }
     for (const bookmark of duplicates) await chrome.bookmarks.remove(bookmark.id);
-    return `${duplicates.length} tekrarlanan yer imi silindi`;
+    return {
+      message: `${duplicates.length} tekrarlanan yer imi silindi`,
+      undo: () => this.restoreNodes(duplicates),
+    };
+  }
+
+  // Onay pencereleri için: ne silineceği sayıdan değil, addan anlaşılsın
+  listTitles(nodes, max = 8) {
+    const lines = nodes
+      .slice(0, max)
+      .map((n) => `• ${(n.title || n.url || "Adsız klasör").slice(0, 60)}`);
+    if (nodes.length > max) lines.push(`… ve ${nodes.length - max} tane daha`);
+    return lines.join("\n");
   }
 
   async removeEmptyFolders() {
@@ -957,17 +1046,30 @@ class BookmarkManager {
     visit(root, 0);
 
     if (!empty.length) return "Boş klasör yok";
-    if (!confirm(`${empty.length} boş klasör silinsin mi?`)) return;
+    if (
+      !confirm(`${empty.length} boş klasör silinsin mi?\n\n${this.listTitles(empty)}`)
+    ) {
+      return;
+    }
     for (const folder of empty) await chrome.bookmarks.remove(folder.id);
     return `${empty.length} boş klasör silindi`;
   }
 
-  // Silmek yerine taşır: 403/bot korumalı siteler yanlışlıkla "ölü" görünebilir
+  // Silmek yerine taşır: geçici olarak kapalı siteler de "ölü" görünebilir
   async isolateDeadLinks(folderId) {
     const invalid = await this.checkLinks();
     if (!invalid) return; // sebebi checkLinks zaten gösterdi
     if (!invalid.length) return "Ölü link bulunamadı";
-    if (!confirm(`${invalid.length} erişilemeyen link "Ölü Linkler" klasörüne taşınsın mı?`)) {
+    const links = this.currentBookmarks.filter((b) => b.url).length;
+    const warning =
+      invalid.length > 1 && invalid.length === links
+        ? "Hiçbir link açılmadı, internet bağlantınızda sorun olabilir.\n\n"
+        : "";
+    if (
+      !confirm(
+        `${warning}${invalid.length} erişilemeyen link "Ölü Linkler" klasörüne taşınsın mı?\n\n${this.listTitles(invalid)}`,
+      )
+    ) {
       return;
     }
     const folder = await this.findOrCreateFolder(folderId, "💀 Ölü Linkler");
@@ -981,7 +1083,8 @@ class BookmarkManager {
   async groupByDomain(folderId) {
     const groups = new Map();
     for (const bookmark of await this.getBookmarksFromFolder(folderId)) {
-      if (!bookmark.url) continue;
+      // javascript:, file: vb. adreslerin sitesi yoktur
+      if (!/^https?:/i.test(bookmark.url || "")) continue;
       const domain = this.extractDomain(bookmark.url);
       groups.set(domain, [...(groups.get(domain) || []), bookmark]);
     }
@@ -1014,12 +1117,13 @@ class BookmarkManager {
     return `${sorted.length} öğe kalıcı olarak sıralandı`;
   }
 
-  // N gündür açılmamış (Chrome 114+ dateLastUsed, yoksa ekleme tarihi) yer imleri
+  // N gündür açılmamış yer imleri. Chrome'un dateLastUsed'ı (114+) bu eklentiden
+  // açılanları saymaz, onun için kendi kaydımıza da bakılır.
   async archiveUnused(folderId) {
     const days = Number(this.archiveDays.value) || 365;
     const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
     const old = (await this.getBookmarksFromFolder(folderId)).filter(
-      (b) => b.url && (b.dateLastUsed || b.dateAdded) < cutoff,
+      (b) => b.url && this.lastActivity(b) < cutoff,
     );
     if (!old.length) return `${days} gündür açılmamış yer imi yok`;
     const folder = await this.findOrCreateFolder(folderId, "🗄️ Arşiv");
@@ -1027,6 +1131,11 @@ class BookmarkManager {
       await chrome.bookmarks.move(bookmark.id, { parentId: folder.id });
     }
     return `${old.length} yer imi arşive taşındı`;
+  }
+
+  lastActivity(bookmark) {
+    const opened = Date.parse(this.usageData[bookmark.id]?.lastUsed) || 0;
+    return Math.max(bookmark.dateAdded || 0, bookmark.dateLastUsed || 0, opened);
   }
 
   async findOrCreateFolder(parentId, title) {
@@ -1078,20 +1187,47 @@ class BookmarkManager {
 
   async buildExport() {
     const format = this.exportFormat.value;
+    const sort = this.exportSort.value;
+    const withFolders = this.includeFolders.checked;
     const tree = await this.getExportTree();
     const bookmarks = this.sortBookmarks(
-      this.flattenBookmarkTree({ children: tree }),
-      this.exportSort.value,
+      withFolders
+        ? this.flattenWithFolders(tree)
+        : this.flattenBookmarkTree({ children: tree }),
+      sort,
     );
     const content =
       format === "netscape"
-        ? this.generateNetscapeExport(tree)
+        ? this.generateNetscapeExport(withFolders ? tree : bookmarks)
         : this.generateExportContent(
             bookmarks,
             format,
             this.getExportName(this.exportScope.value),
+            withFolders ? this.sortTree(tree, sort) : bookmarks,
           );
     return { content, count: bookmarks.length };
+  }
+
+  // Düz biçimler için: her yer imine bulunduğu klasörün yolunu ekler
+  flattenWithFolders(nodes, path = []) {
+    return nodes.flatMap((node) =>
+      node.url
+        ? [{ ...node, folder: path.join(" / ") }]
+        : this.flattenWithFolders(node.children || [], [
+            ...path,
+            node.title || "Yer İmleri",
+          ]),
+    );
+  }
+
+  // Her klasörün içi kendi arasında sıralanır; alt klasörler üstte, Chrome sırasıyla
+  sortTree(nodes, sortType) {
+    return [
+      ...nodes
+        .filter((n) => !n.url)
+        .map((n) => ({ ...n, children: this.sortTree(n.children || [], sortType) })),
+      ...this.sortBookmarks(nodes.filter((n) => n.url), sortType),
+    ];
   }
 
   // Seçili kapsamın ağacı (klasörler dahil); düz formatlar bunu düzleştirir
@@ -1110,8 +1246,11 @@ class BookmarkManager {
     switch (scope) {
       case "current":
         return (
-          this.folderSelect.options[this.folderSelect.selectedIndex]?.text ||
-          "Seçili Klasör"
+          // Listedeki "── " girintisi dosyaya geçmesin
+          this.folderSelect.options[this.folderSelect.selectedIndex]?.text.replace(
+            /^[─\s]+/,
+            "",
+          ) || "Seçili Klasör"
         );
       case "all":
         return "Tüm Bookmarklar";
@@ -1142,7 +1281,8 @@ class BookmarkManager {
   }
 
   // Gelişmiş Export Formatları
-  generateExportContent(bookmarks, format, folderName) {
+  // tree yalnızca JSON'da kullanılır; diğer biçimler klasörü b.folder'dan yazar
+  generateExportContent(bookmarks, format, folderName, tree = bookmarks) {
     const exportDate = new Date().toISOString();
     const includeMetadata = this.includeMetadata?.checked;
     const includeDomains = this.includeDomains?.checked;
@@ -1155,6 +1295,7 @@ class BookmarkManager {
           exportDate,
           includeMetadata,
           includeDomains,
+          tree,
         );
 
       case "html":
@@ -1212,12 +1353,13 @@ ${this.toNetscape(nodes, "    ")}
     exportDate,
     includeMetadata,
     includeDomains,
+    tree = bookmarks,
   ) {
-    const exportData = {
-      folderName: folderName,
-      exportDate: exportDate,
-      totalCount: bookmarks.length,
-      bookmarks: bookmarks.map((b) => {
+    // Klasör { title, children } olur; içe aktarma bu yapıyı geri kurar
+    const toItems = (nodes) =>
+      nodes.map((b) => {
+        if (b.children) return { title: b.title, children: toItems(b.children) };
+
         const bookmark = {
           title: b.title,
           url: b.url,
@@ -1234,7 +1376,13 @@ ${this.toNetscape(nodes, "    ")}
         }
 
         return bookmark;
-      }),
+      });
+
+    const exportData = {
+      folderName: folderName,
+      exportDate: exportDate,
+      totalCount: bookmarks.length,
+      bookmarks: toItems(tree),
     };
 
     if (includeDomains) {
@@ -1306,6 +1454,7 @@ ${this.toNetscape(nodes, "    ")}
                 <div class="title"><a href="${e(b.url)}">${e(b.title)}</a></div>
                 <div class="url">${e(b.url)}</div>
                 <div class="domain">${e(this.extractDomain(b.url))}</div>
+                ${b.folder ? `<div class="date">📁 ${e(b.folder)}</div>` : ""}
                 <div class="date">${new Date(b.dateAdded).toLocaleDateString("tr-TR")}</div>
             </div>
         `,
@@ -1335,6 +1484,8 @@ ${this.toNetscape(nodes, "    ")}
     const headers = ["Başlık", "URL", "Domain", "Ekleme Tarihi"];
     if (includeMetadata) headers.push("ID", "Parent ID");
     if (includeDomains) headers.push("Domain Kategorisi");
+    const withFolders = bookmarks.some((b) => b.folder);
+    if (withFolders) headers.push("Klasör");
 
     const rows = bookmarks.map((b) => {
       const row = [
@@ -1345,6 +1496,7 @@ ${this.toNetscape(nodes, "    ")}
       ];
       if (includeMetadata) row.push(b.id, b.parentId || "");
       if (includeDomains) row.push(this.categorizeDomain(b.url));
+      if (withFolders) row.push(b.folder);
       // RFC 4180: alan içindeki " karakteri "" olarak kaçırılır
       return row.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",");
     });
@@ -1357,7 +1509,7 @@ ${this.toNetscape(nodes, "    ")}
     return bookmarks
       .map(
         (b, index) =>
-          `${index + 1}. ${b.title}\n   ${b.url}\n   ${this.extractDomain(b.url)}\n   ${new Date(b.dateAdded).toLocaleDateString("tr-TR")}\n`,
+          `${index + 1}. ${b.title}\n   ${b.url}\n   ${this.extractDomain(b.url)}\n   ${new Date(b.dateAdded).toLocaleDateString("tr-TR")}\n${b.folder ? `   📁 ${b.folder}\n` : ""}`,
       )
       .join("\n");
   }
@@ -1378,7 +1530,7 @@ ${this.toNetscape(nodes, "    ")}
         <bookmark>
             <title>${e(b.title)}</title>
             <url>${e(b.url)}</url>
-            <domain>${e(this.extractDomain(b.url))}</domain>
+            <domain>${e(this.extractDomain(b.url))}</domain>${b.folder ? `\n            <folder>${e(b.folder)}</folder>` : ""}
             <dateAdded>${new Date(b.dateAdded).toISOString()}</dateAdded>
         </bookmark>
         `,
@@ -1399,7 +1551,7 @@ ${this.toNetscape(nodes, "    ")}
 ${bookmarks
   .map(
     (b, index) =>
-      `${index + 1}. [${b.title}](${b.url}) - ${this.extractDomain(b.url)}`,
+      `${index + 1}. [${b.title}](${b.url}) - ${this.extractDomain(b.url)}${b.folder ? ` - 📁 ${b.folder}` : ""}`,
   )
   .join("\n")}
 
@@ -1724,6 +1876,11 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
 
     const counts = { imported: 0, skipped: 0 };
     await this.importNodes(this.importedData.bookmarks, parentId, counts);
+    // Aynı dosya yanlışlıkla ikinci kez aktarılmasın, istenirse yeniden seçilebilsin
+    this.importedData = null;
+    this.importFileInput.value = "";
+    this.previewImportBtn.disabled = true;
+    this.executeImportBtn.disabled = true;
     this.importPreview.classList.add("hidden");
     return `${counts.imported} bookmark içe aktarıldı, ${counts.skipped} atlandı`;
   }
@@ -1732,6 +1889,15 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
   async importNodes(nodes, parentId, counts) {
     const handling = this.importHandling.value;
     const existing = await this.getBookmarksFromFolder(parentId);
+    const titles = new Set(existing.map((b) => b.title));
+    const byUrl = new Map();
+    const remember = (bookmark) => {
+      titles.add(bookmark.title);
+      if (!bookmark.url) return;
+      const key = this.normalizeUrl(bookmark.url);
+      if (!byUrl.has(key)) byUrl.set(key, bookmark);
+    };
+    existing.forEach(remember);
 
     for (const node of nodes) {
       try {
@@ -1751,10 +1917,7 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
         }
 
         const title = node.title || node.url;
-        const key = this.normalizeUrl(node.url);
-        const match = existing.find(
-          (b) => b.url && this.normalizeUrl(b.url) === key,
-        );
+        const match = byUrl.get(this.normalizeUrl(node.url));
 
         if (match && handling === "skip") {
           counts.skipped++;
@@ -1763,13 +1926,13 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
         if (match && handling === "overwrite") {
           await chrome.bookmarks.update(match.id, { title });
         } else {
-          existing.push(
+          remember(
             await chrome.bookmarks.create({
               parentId,
               url: node.url,
               title:
                 handling === "rename"
-                  ? this.uniqueTitle(title, existing)
+                  ? this.uniqueTitle(title, titles)
                   : title,
             }),
           );
@@ -1781,8 +1944,7 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
     }
   }
 
-  uniqueTitle(title, existing) {
-    const titles = new Set(existing.map((b) => b.title));
+  uniqueTitle(title, titles) {
     let newTitle = title;
     for (let i = 1; titles.has(newTitle); i++) newTitle = `${title} (${i})`;
     return newTitle;
@@ -1813,7 +1975,7 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
     this.bookmarksContainer.innerHTML = items
       .map(
         (bookmark) => `
-            <div class="bookmark-item${bookmark.url ? "" : " folder"}" data-id="${e(bookmark.id)}" tabindex="0">
+            <div class="bookmark-item${bookmark.url ? "" : " folder"}${this.checkResults.get(bookmark.id) === false ? " invalid" : ""}" data-id="${e(bookmark.id)}" tabindex="0">
                 ${bookmark.url ? `<img class="favicon" src="${e(this.faviconUrl(bookmark.url))}" alt="" />` : '<span class="favicon">📁</span>'}
                 <div class="bookmark-info">
                     <div class="bookmark-title">${e(bookmark.title || bookmark.url)}</div>
@@ -1831,6 +1993,17 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
       .join("");
   }
 
+  // Sayaçlar ekrandaki klasörü anlatır; link kontrolü sürerken klasör değişse de
+  updateLinkStats() {
+    const links = this.currentBookmarks.filter((b) => b.url);
+    const checked = links.filter((b) => this.checkResults.has(b.id));
+    this.updateStats({
+      total: links.length,
+      checked: checked.length,
+      invalid: checked.filter((b) => !this.checkResults.get(b.id)).length,
+    });
+  }
+
   updateStats(stats) {
     if (stats.total !== undefined && this.stats.total) {
       this.stats.total.textContent = stats.total;
@@ -1844,52 +2017,21 @@ ${Object.entries(this.generateDomainAnalysis(bookmarks).domainCounts)
   }
 
   initializeSaveLiveButton() {
-    const saveButton = document.getElementById("save-live");
-    if (!saveButton) return;
+    document.getElementById("save-live").addEventListener("click", () =>
+      this.runSafely(async () => {
+        const folderId = this.requireFolder();
+        // İndirmeyi service worker yapar ama izin eklentinin tamamı için geçerlidir
+        if (!(await this.ensureHostAccess())) return;
 
-    saveButton.addEventListener("click", async () => {
-      const folderId = this.folderSelect.value;
-      if (!folderId) {
-        this.showStatus("Lütfen bir klasör seçin!", "error");
-        return;
-      }
-      // İndirmeyi service worker yapar ama izin eklentinin tamamı için geçerlidir
-      if (!(await this.ensureHostAccess())) return;
-
-      try {
-        saveButton.disabled = true;
-        this.progressContainer.style.display = "block";
-
-        const response = await new Promise((resolve, reject) => {
-          chrome.runtime.sendMessage(
-            {
-              action: "saveLive",
-              folderId: folderId,
-            },
-            (response) => {
-              if (chrome.runtime.lastError) {
-                reject(chrome.runtime.lastError);
-              } else {
-                resolve(response);
-              }
-            },
-          );
+        // İş arka planda sürer; ilerleme ve sonuç saveProgress mesajlarıyla gelir
+        const response = await chrome.runtime.sendMessage({
+          action: "saveLive",
+          folderId,
         });
-
-        if (response.success) {
-          this.showStatus(response.message, "success");
-        } else {
-          this.showStatus(response.message, "error");
-        }
-      } catch (error) {
-        this.showStatus("İşlem sırasında bir hata oluştu", "error");
-      } finally {
-        saveButton.disabled = false;
-        setTimeout(() => {
-          this.progressContainer.style.display = "none";
-        }, 1000);
-      }
-    });
+        if (!response.success) throw new Error(response.message);
+        return response.message;
+      }),
+    );
   }
 
   initializeButtons() {

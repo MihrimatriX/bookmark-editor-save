@@ -246,16 +246,17 @@
         <div class="card">
           <h3>Temizlik</h3>
           <p>
-            Tekrarlanan yer imlerini bulur. En eski kopyayı tutar, gerisini siler.
-            İçi boş klasörleri de ayıklar.
+            Tekrarlanan yer imlerini bulur, neyi sileceğini gösterir, en eski
+            kopyayı tutar. Fikrinizi değiştirirseniz geri alırsınız. İçi boş
+            klasörleri de ayıklar.
           </p>
         </div>
         <div class="card">
           <h3>Ölü link kontrolü</h3>
           <p>
             Klasördeki linkleri altışar altışar dener. Açılmayanları "Ölü Linkler"
-            klasörüne taşır ama silmez, çünkü bot koruması olan siteler de bazen
-            açılmıyormuş gibi görünür.
+            klasörüne taşır ama silmez, çünkü o an kapalı olan bir site yarın
+            geri gelebilir.
           </p>
         </div>
         <div class="card">
@@ -278,19 +279,20 @@
 
       <h2 id="kurulum">Kurulum</h2>
       <p>
-        Eklenti henüz Chrome Web Mağazası'nda değil. Kaynak koddan yüklemek iki
-        dakika sürer:
+        Eklenti Chrome Web Mağazası'nda değil.
+        <a href="https://github.com/MihrimatriX/bookmark-editor-save/releases/latest">Son sürüm sayfasından</a>
+        tarayıcınıza uygun dosyayı indirin.
       </p>
+      <h3>Chrome, Edge, Brave: ZIP</h3>
       <ol class="steps">
         <li>
-          Depoyu indirin:
-          <code>git clone https://github.com/MihrimatriX/bookmark-editor-save.git</code>
-          ya da GitHub'dan ZIP olarak indirip açın.
+          <code>bookmark-manager-pro.zip</code> dosyasını indirip silmeyeceğiniz
+          bir klasöre açın. Tarayıcı eklentiyi oradan çalıştırır.
         </li>
-        <li>Chrome'da <code>chrome://extensions</code> adresine gidin.</li>
+        <li>Tarayıcıda <code>chrome://extensions</code> adresine gidin.</li>
         <li>Sağ üstteki <strong>Geliştirici modu</strong> anahtarını açın.</li>
         <li>
-          <strong>Paketlenmemiş öğe yükle</strong> düğmesine basıp indirdiğiniz
+          <strong>Paketlenmemiş öğe yükle</strong> düğmesine basıp açtığınız
           klasörü seçin.
         </li>
         <li>
@@ -298,7 +300,22 @@
           simgesinden sabitleyin.
         </li>
       </ol>
-      <p>Edge, Brave ve Opera gibi Chromium tabanlı tarayıcılarda da aynı adımlar geçerli.</p>
+      <h3>Opera, Vivaldi: CRX</h3>
+      <ol class="steps">
+        <li><code>bookmark-manager-pro.crx</code> dosyasını indirin.</li>
+        <li>
+          <code>opera://extensions</code> ya da <code>vivaldi://extensions</code>
+          adresinde geliştirici modunu açın.
+        </li>
+        <li>Dosyayı sayfanın üzerine sürükleyip bırakın ve onaylayın.</li>
+      </ol>
+      <p>
+        Windows ve Mac'te Chrome, mağaza dışından gelen CRX dosyalarını kurmaz;
+        orada ZIP'i kullanın. Tarayıcınız CRX'i kabul etmezse ZIP yöntemi Opera ve
+        Vivaldi'de de çalışır. Eklenti kendiliğinden güncellenmez: yeni sürümde
+        klasörün içini değiştirip eklentiler sayfasında yenile düğmesine basın ya
+        da yeni CRX'i sürükleyin. Yer imleriniz tarayıcıda durduğu için etkilenmez.
+      </p>
 
       <h2 id="kullanim">Kullanım</h2>
       <p>
@@ -317,9 +334,10 @@
             <tr><td>Penceredeki tüm sekmeleri saklamak</td><td><strong>Sekmeler</strong>. Bugünün tarihiyle yeni bir klasör açıp hepsini içine koyar.</td></tr>
             <tr><td>Klasördeki her şeyi açmak</td><td>🗂️. Ondan fazla sekme açılacaksa önce sorar.</td></tr>
             <tr><td>Tekrarları silmek</td><td>Seçili klasör için <strong>Tekrarları Sil</strong>, tüm yer imleri için <strong>Toplu İşlemler → Tüm Tekrarları Sil</strong>.</td></tr>
+            <tr><td>Silineni geri getirmek</td><td>Silmeden sonra çıkan mesajdaki <strong>Geri Al</strong>. Mesaj 10 saniye durur.</td></tr>
             <tr><td>Ölü linkleri bulmak</td><td>Klasör seçicinin yanındaki 🔍 sadece işaretler. <strong>Toplu İşlemler → Ölü Linkleri Ayır</strong> ise ayrı klasöre taşır.</td></tr>
             <tr><td>Aramak</td><td><strong>Arama</strong>. Başlıkta, adreste ya da sitede arar. Regex ve büyük/küçük harf ayrımı destekler, istenirse tüm klasörlere bakar.</td></tr>
-            <tr><td>Yedek almak</td><td><strong>Export/Import → Dışa Aktar</strong>, biçim olarak "HTML (Tarayıcıya Aktarılabilir Yedek)".</td></tr>
+            <tr><td>Yedek almak</td><td><strong>Export/Import → Dışa Aktar</strong>, biçim olarak "HTML (Tarayıcıya Aktarılabilir Yedek)". JSON da klasörleri korur ama onu yalnızca bu eklenti geri yükler.</td></tr>
             <tr><td>Başka tarayıcıdan aktarmak</td><td><strong>Export/Import → İçe Aktar</strong>. Dosyayı sürükleyip bırakın, önizleyin, sonra içe aktarın.</td></tr>
             <tr><td>Geniş ekranda çalışmak</td><td><strong>Tam Sayfa</strong>. Eklentiyi bir sekmede açar. Dosya seçerken popup kapanıyorsa bu yolu kullanın.</td></tr>
           </tbody>
@@ -344,9 +362,10 @@
 ├── background.js   Service worker: "Canlı" kaydetmede sayfaları indirir
 ├── demo.js         Bu sayfadaki demo için sahte chrome.* API'si
 ├── test.js         node test.js ile çalışan küçük kontroller
+├── test-chrome.js  Eklentiyi gerçek Chrome'da deneyen testler
 ├── index.html      Şu an okuduğunuz sayfa
 ├── privacy.html    Gizlilik politikası
-├── scripts/pack.js Chrome Web Mağazası için ZIP paketi hazırlar
+├── scripts/        ZIP ve CRX paketlerini hazırlar
 ├── store/          Mağaza görselleri ve açıklama metinleri
 ├── LICENSE         MIT lisansı
 └── icon.png</code></pre>
@@ -359,10 +378,12 @@
         listeyi kendiliğinden yeniler.
       </p>
       <p>
-        <strong>Canlı</strong> düğmesi seçili klasördeki her sayfanın HTML'ini
-        indirir. Bu uzun sürebileceği ve popup kapanınca iş yarıda kalacağı için
-        indirmeyi <code>background.js</code>'teki service worker yapar. Popup
-        açık kaldığı sürece ilerleme çubuğu güncellenir.
+        <strong>Canlı</strong> düğmesi seçili klasördeki her sayfayı indirir; PDF
+        ve görseller kendi uzantılarıyla kaydedilir. Bu uzun sürebileceği ve popup
+        kapanınca iş yarıda kalacağı için indirmeyi <code>background.js</code>'teki
+        service worker yapar. Popup açıkken ilerleme çubuğu, kapalıyken araç
+        çubuğundaki simge kaç sayfa kaldığını gösterir. 20 saniye içinde yanıt
+        vermeyen sayfa atlanır.
       </p>
       <p>
         Bu sayfadaki demo da aynı <code>popup.html</code>'i yükler. Sayfada
@@ -395,10 +416,12 @@
 
       <h3>Testler</h3>
       <p>
-        Chrome gerektirmeyen yardımcılar (CSV, HTML kaçışı, Netscape yedeği, tekrar anahtarı, içe
-        aktarma filtresi, Canlı kaydetmedeki dosya adları) Node ile kontrol edilir:
+        İlk komut dosya biçimleri, tekrar anahtarı ve arama gibi Chrome gerektirmeyen
+        yardımcıları dener. İkincisi eklentiyi boş, geçici bir profille gerçek
+        Chrome'da çalıştırır; sizin yer imlerinize dokunmaz.
       </p>
-      <pre><code>node test.js</code></pre>
+      <pre><code>node test.js
+node test-chrome.js</code></pre>
 
       <footer>
         <a href="https://github.com/MihrimatriX">MihrimatriX</a> tarafından yazıldı ·
