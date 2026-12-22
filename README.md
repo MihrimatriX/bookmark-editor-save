@@ -111,12 +111,15 @@ The site is served from the root of `main`. `index.html` is the guide, and its d
 
 ### Publishing a release
 
+Raise the version in `manifest.json` and in the footer of `popup.html`, then merge to `main`. GitHub Actions runs the tests, builds the ZIP and the signed CRX, and publishes them as a release named after the version. If that version is already released, nothing happens. The install instructions in the release notes come from `.github/release-notes.md`; GitHub adds the list of merged pull requests.
+
+To get both files without publishing, run the "Test ve yayın" workflow by hand from the Actions tab and download them from the run's artifacts, or build them locally:
+
 ```bash
 node scripts/pack.js     # writes dist/bookmark-manager-pro.zip and .crx
-gh release create v1.3 dist/bookmark-manager-pro.zip dist/bookmark-manager-pro.crx
 ```
 
-The CRX is signed with a private key that is not in the repository: `~/.bookmark-manager-pro/key.pem`, or the path in `CRX_KEY`. `node scripts/pack.js --new-key` creates one. Keep a backup, because the extension's ID comes from this key and a CRX signed with another key installs as a separate extension. Without a key the script builds only the ZIP.
+The CRX is signed with a private key that is not in the repository. Locally it is `~/.bookmark-manager-pro/key.pem`, or the path in `CRX_KEY`; `node scripts/pack.js --new-key` creates one. GitHub Actions reads the same key from the `CRX_PRIVATE_KEY` secret. Keep a backup, because the extension's ID comes from this key and a CRX signed with another key installs as a separate extension. The workflow checks the ID and stops if it is not the expected one. Without a key the script builds only the ZIP.
 
 The ZIP holds only what the extension runs: the manifest, popup, service worker and icon. The demo, site, tests and store images stay out, and the `demo.js` script tag is removed from the packaged `popup.html`. The script stops if the version in the popup footer does not match `manifest.json`, so bump both together.
 

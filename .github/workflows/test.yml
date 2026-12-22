@@ -1,9 +1,11 @@
-name: Test
+name: Test ve yayın
 
 on:
   push:
     branches: [main]
   pull_request:
+  # Elle çalıştırma: sürüm yayınlamadan ZIP ve CRX üretir (çalışmanın "Artifacts" bölümünde)
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,5 +22,69 @@ jobs:
       - run: node test.js
       # Eklentiyi makinede hazır gelen Google Chrome'da çalıştırır
       - run: node test-chrome.js
-      # İmza anahtarı burada yok: yalnızca ZIP üretilir
+      # İmza anahtarı bu işte yok: yalnızca ZIP üretilir
       - run: node scripts/pack.js
+
+  # manifest.json'daki sürüm henüz yayınlanmadıysa ZIP ve imzalı CRX ile yayınlar.
+  # PR'larda çalışmaz; imza anahtarını (CRX_PRIVATE_KEY) yalnızca paketleme adımı görür.
+  release:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    concurrency: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # Anahtardan türeyen kimlik: yanlış anahtarla imzalanan CRX ayrı bir eklenti olurdu
+      EXTENSION_ID: kchadpjckglmkkbhpoaegphifgdnfdab
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Sürüm yeni mi?
+        id: version
+        run: |
+          tag="v$(node -p 'require("./manifest.json").version')"
+          if gh release view "$tag" > /dev/null 2>&1; then new=false; else new=true; fi
+          echo "$tag yeni mi: $new"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
+      - name: ZIP ve CRX üret
+        if: steps.version.outputs.new == 'true' || github.event_name == 'workflow_dispatch'
+        env:
+          CRX_PRIVATE_KEY: ${{ secrets.CRX_PRIVATE_KEY }}
+          CRX_KEY: ${{ runner.temp }}/key.pem
+        run: |
+          if [ -z "$CRX_PRIVATE_KEY" ]; then
+            echo "::error::CRX_PRIVATE_KEY gizli değeri tanımlı değil, CRX imzalanamaz"
+            exit 1
+          fi
+          trap 'rm -f "$CRX_KEY"' EXIT
+          (umask 077 && printf '%s\n' "$CRX_PRIVATE_KEY" > "$CRX_KEY")
+          node scripts/pack.js | tee pack.log
+          if ! grep -q "kimliği: $EXTENSION_ID$" pack.log; then
+            echo "::error::CRX beklenen anahtarla imzalanmadı"
+            exit 1
+          fi
+
+      - name: Paketleri çalışmaya ekle
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: bookmark-manager-pro
+          path: dist/
+          if-no-files-found: error
+
+      - name: Sürümü yayınla
+        if: steps.version.outputs.new == 'true' && github.event_name == 'push'
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          gh release create "$TAG" dist/bookmark-manager-pro.zip dist/bookmark-manager-pro.crx \
+            --target "$GITHUB_SHA" --title "$TAG" \
+            --notes-file .github/release-notes.md --generate-notes
