@@ -103,7 +103,7 @@ node test.js          # pure helpers, instant
 node test-chrome.js   # the real extension in headless Chrome, about 25 seconds
 ```
 
-`test.js` covers the export and import formats, the duplicate key, Turkish search, file names, the CRX signature and the length of the store description. `test-chrome.js` loads the extension into Chrome with an empty temporary profile and tries link checks, deleting and undoing, grouping, archiving, backup and restore, and "Canlı" against a local server. It does not touch your own Chrome or bookmarks. The one thing it cannot test is Chrome's permission prompt, so it grants site access up front. Both need Node 22.2 or newer.
+`test.js` covers the export and import formats, the duplicate key, Turkish search, file names, the CRX signature and the length of the store description. `test-chrome.js` loads the extension into Chrome with an empty temporary profile and tries link checks, deleting and undoing, grouping, archiving, backup and restore, and "Canlı" against a local server. It does not touch your own Chrome or bookmarks. The one thing it cannot test is Chrome's permission prompt, so it grants site access up front. Both need Node 22.2 or newer and also run on GitHub Actions for every pull request and every push to `main`.
 
 ### GitHub Pages
 
