@@ -1,0 +1,209 @@
+/* index.html ve privacy.html'in ortak stili */
+:root {
+  --bg: #e0e5ec;
+  --text: #2d3436;
+  --muted: #5f6b70;
+  --accent: #2e7d32;
+  --accent-2: #5b3fd6;
+  --light: #ffffff;
+  --dark: #a3b1c6;
+  --code-bg: #d5dbe3;
+  --raised: -6px -6px 14px var(--light), 6px 6px 14px var(--dark);
+  --pressed: inset -4px -4px 8px var(--light), inset 4px 4px 8px var(--dark);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1a1f24;
+    --text: #ecf0f1;
+    --muted: #b2bec3;
+    --accent: #55efc4;
+    --accent-2: #a594ff;
+    --light: rgba(255, 255, 255, 0.05);
+    --dark: rgba(0, 0, 0, 0.45);
+    --code-bg: #14181c;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 17px/1.65 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 0 16px 64px;
+}
+a {
+  color: var(--accent-2);
+}
+h1,
+h2,
+h3 {
+  line-height: 1.2;
+}
+h2 {
+  margin-top: 72px;
+  font-size: 1.7rem;
+}
+code {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 0.88em;
+  background: var(--code-bg);
+  padding: 1px 6px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 470px;
+  gap: 48px;
+  align-items: center;
+  padding-top: 56px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.brand img {
+  width: 36px;
+  height: 36px;
+}
+.hero h1 {
+  font-size: clamp(2.1rem, 5vw, 3.2rem);
+  margin: 18px 0 16px;
+}
+.hero p {
+  color: var(--muted);
+  font-size: 1.1rem;
+  max-width: 34em;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+}
+.btn {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: var(--raised);
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.btn:hover {
+  color: var(--accent-2);
+}
+.btn:active {
+  box-shadow: var(--pressed);
+}
+.demo {
+  margin: 0;
+  border-radius: 28px;
+  padding: 12px;
+  background: var(--bg);
+  box-shadow: var(--raised);
+}
+.demo iframe {
+  display: block;
+  width: 100%;
+  height: 700px;
+  border: 0;
+  border-radius: 18px;
+  background: #e0e5ec;
+}
+.demo figcaption {
+  font-size: 0.85rem;
+  color: var(--muted);
+  padding: 10px 6px 2px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 22px;
+}
+.card {
+  padding: 22px 24px;
+  border-radius: 20px;
+  box-shadow: var(--raised);
+}
+.card h3 {
+  margin: 0 0 8px;
+  font-size: 1.1rem;
+}
+.card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.97rem;
+}
+ol.steps li {
+  margin-bottom: 10px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+th,
+td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--dark);
+  vertical-align: top;
+}
+.table-wrap {
+  overflow-x: auto;
+}
+footer {
+  margin-top: 80px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+  }
+  .demo {
+    max-width: 470px;
+    width: 100%;
+    margin: 0 auto;
+  }
+}
+
+/* Gizlilik politikası: düz metin sayfası */
+.text {
+  max-width: 760px;
+  padding-top: 40px;
+}
+.text h1 {
+  font-size: 2rem;
+  margin: 20px 0 4px;
+}
+.text h2 {
+  margin-top: 40px;
+  font-size: 1.25rem;
+}
+.text .brand {
+  text-decoration: none;
+}
+.text hr {
+  border: 0;
+  border-top: 1px solid var(--dark);
+  margin: 64px 0 0;
+}
+.meta {
+  color: var(--muted);
+  font-size: 0.92rem;
+}

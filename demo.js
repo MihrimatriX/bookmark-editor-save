@@ -68,13 +68,8 @@ if (!globalThis.chrome?.bookmarks) {
     nodes.delete(node.id);
   };
 
-  // Hem callback hem promise stilini destekle (popup.js ikisini de kullanıyor)
-  const api = (fn) => (...args) => {
-    const cb = typeof args.at(-1) === "function" ? args.pop() : null;
-    const result = Promise.resolve().then(() => fn(...args));
-    if (cb) result.then(cb);
-    return result;
-  };
+  // Gerçek API gibi promise döndürür
+  const api = (fn) => async (...args) => fn(...args);
 
   globalThis.chrome = {
     bookmarks: {
@@ -146,7 +141,7 @@ if (!globalThis.chrome?.bookmarks) {
       contains: api(() => true),
     },
     runtime: {
-      lastError: undefined,
+      getManifest: async () => (await fetch("manifest.json")).json(),
       getURL: (path) => new URL(path.replace(/^\//, ""), location.href).href,
       onMessage: { addListener() {} },
       // "Canlı" kaydetme sayfaları arka planda indirir; tarayıcıda CORS buna izin vermez

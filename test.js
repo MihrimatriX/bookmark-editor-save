@@ -5,8 +5,8 @@ const m = Object.create(BookmarkManager.prototype);
 
 // CSV: virgül, tırnak ve satır sonu içeren alanlar gidiş-dönüşte bozulmamalı
 const tricky = { title: 'a, "b"\nc', url: "https://x.com/?q=1,2", dateAdded: 0 };
-const csv = m.generateCSVExport([tricky], true, true);
-assert.deepStrictEqual(m.parseCSVImport(csv).bookmarks, [
+const csv = m.generateCSVExport([tricky], { metadata: true });
+assert.deepStrictEqual(m.parseCSVImport(csv), [
   { title: tricky.title, url: tricky.url },
 ]);
 
@@ -42,7 +42,7 @@ assert.ok(!m.isImportableUrl("javascript:alert(1)"));
 
 // Arama Türkçe harflerde büyük/küçük ve aksan ayırmaz; işaretlenirse ayırır
 const finds = (title, query, exact = false) =>
-  m.matchesSearch({ title, url: "https://x.com" }, query, "title", false, exact);
+  m.searchMatcher(query, { field: "title", exact })({ title, url: "https://x.com" });
 for (const [title, query] of [
   ["İstanbul Rehberi", "istanbul"],
   ["Işık Üniversitesi", "ışık"],
@@ -54,6 +54,15 @@ for (const [title, query] of [
 }
 assert.ok(!finds("İstanbul", "ankara"));
 assert.ok(!finds("İstanbul", "istanbul", true));
+const regex = m.searchMatcher("^git.*com$", { regex: true });
+assert.ok(regex({ title: "Depo", url: "https://www.github.com/x" }), "site adında da aranmalı");
+assert.ok(m.searchMatcher("a(", { regex: true })({ title: "a(b" }), "bozuk regex düz metin sayılmalı");
+
+// Sıralama Türkçe alfabeye göre
+const order = (type) => m.sortBookmarks(["Çam", "Zil", "Ceviz", "Işık", "İnci"].map((title, i) => ({ title, url: `https://${9 - i}.com`, dateAdded: i })), type).map((b) => b.title);
+assert.deepStrictEqual(order("alphabetical"), ["Ceviz", "Çam", "Işık", "İnci", "Zil"]);
+assert.deepStrictEqual(order("domain"), ["İnci", "Işık", "Ceviz", "Zil", "Çam"]);
+assert.deepStrictEqual(order("date").at(0), "İnci");
 
 // Klasör yapısı: JSON'da iç içe, düz biçimlerde yol olarak; JSON geri okununca aynı ağaç
 const tree = [
@@ -68,12 +77,12 @@ const tree = [
 ];
 const flat = m.flattenWithFolders(tree);
 assert.deepStrictEqual(flat.map((b) => b.folder), ["Ust", "Ust", "Ust / Alt"]);
-const json = m.generateJSONExport(flat, "Ust", "", false, false, m.sortTree(tree, "alphabetical"));
+const json = m.generateJSONExport(flat, "Ust", { tree: m.sortTree(tree, "alphabetical") });
 const [top] = m.parseJSONImport(json).bookmarks;
 assert.deepStrictEqual(top.children.map((c) => c.title), ["Alt", "A", "B"]);
 assert.strictEqual(top.children[0].children[0].url, "https://c.com/");
-assert.ok(m.generateCSVExport(flat, false, false).includes('"Ust / Alt"'));
-assert.ok(m.generateXMLExport(flat, "x", "").includes("<folder>Ust / Alt</folder>"));
+assert.ok(m.generateCSVExport(flat).includes('"Ust / Alt"'));
+assert.ok(m.generateXMLExport(flat, "x").includes("<folder>Ust / Alt</folder>"));
 
 // Arşiv: eklentiden açılan yer imi, Chrome'un dateLastUsed'ı boş olsa da "kullanılıyor"
 m.usageData = { 7: { lastUsed: "2026-12-01T00:00:00.000Z" } };
