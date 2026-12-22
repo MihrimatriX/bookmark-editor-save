@@ -22,10 +22,6 @@ const manifest = JSON.parse(read("manifest.json"));
 const popup = read("popup.html").toString("utf8");
 const demoTag = /[ \t]*<script src="demo\.js"><\/script>\r?\n/;
 if (!demoTag.test(popup)) throw new Error("popup.html içinde demo.js etiketi bulunamadı");
-// Altbilgideki sürüm elle yazılıyor; manifest ile ayrışmasın
-if (!popup.includes(`v${manifest.version}<`)) {
-  throw new Error(`popup.html altbilgisindeki sürüm manifest'teki ${manifest.version} değil`);
-}
 
 const files = {
   "manifest.json": read("manifest.json"),

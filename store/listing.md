@@ -9,8 +9,8 @@ yapıştırılacak metinler. Panel bazı alanları İngilizce istediği için ik
 2. Panelde "New item" → ZIP'i yükle.
 3. Aşağıdaki alanları doldur, görselleri `store/` klasöründen yükle.
 
-Yeni sürümde: `manifest.json` ve `popup.html` altbilgisindeki sürümü birlikte
-artır (paketleyici ikisi farklıysa durur), ZIP'i yeniden üret ve "Package" sekmesinden yükle.
+Yeni sürümde: `manifest.json` içindeki sürümü artır, ZIP'i yeniden üret ve
+"Package" sekmesinden yükle.
 
 ## Mağaza kaydı (Store listing)
 

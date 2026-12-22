@@ -189,10 +189,10 @@ const tests = {
       const [used] = await chrome.bookmarks.getChildren(id);
       bm.trackBookmarkUsage(used);
       // Eski tarihli yer imi API ile eklenemez; okunan tarihi eskit
-      const read = bm.getBookmarksFromFolder;
-      bm.getBookmarksFromFolder = async (folder) =>
-        (await read.call(bm, folder)).map((b) => ({ ...b, dateAdded: Date.now() - 500 * 864e5 }));
-      await bm.runBulk("archive").finally(() => delete bm.getBookmarksFromFolder);
+      const read = chrome.bookmarks.getChildren;
+      chrome.bookmarks.getChildren = async (folder) =>
+        (await read(folder)).map((b) => ({ ...b, dateAdded: Date.now() - 500 * 864e5 }));
+      await bm.runBulk("archive").finally(() => (chrome.bookmarks.getChildren = read));
       return titles(id);
     });
     assert.deepStrictEqual(r, ["Bugün açılan", "🗄️ Arşiv"]);
@@ -228,9 +228,70 @@ const tests = {
     });
   },
 
+  "içe aktarma önizlemesi geçersiz adresleri görünür işaretler": async (run) => {
+    const r = await run(async () => {
+      byId("toggle-export-import").click();
+      document.querySelector('[data-tab="import"]').click();
+      const items = [{ title: "İyi", url: "https://a.com" }, { title: "Kötü", url: "javascript:1" }];
+      await bm.processImportFile(new File([JSON.stringify(items)], "a.json"));
+      byId("preview-import").click();
+      await wait(50);
+      return [...document.querySelectorAll(".preview-item .badge")].map((b) => [b.textContent, b.checkVisibility({ opacityProperty: true })]);
+    });
+    assert.deepStrictEqual(r, [["Geçerli", true], ["Geçersiz", true]]);
+  },
+
+  // Gerçek popup en fazla 600 piksel yüksektir; test penceresi değil, içerik o boya indirilir
+  "popup boyunda her paneldeki son düğmeye ve panel düğmelerine ulaşılır": async (run) => {
+    const unreachable = await run(async () => {
+      const container = document.querySelector(".container");
+      const main = document.querySelector(".main-content");
+      const isOnTop = (el) => {
+        const { x, y, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      };
+      const missing = [];
+      for (const height of [550, 600]) {
+        container.style.height = `${height}px`;
+        for (const [toggle, tab, last] of [
+          ["toggle-export-import", "export", "execute-export"],
+          ["toggle-export-import", "import", "execute-import"],
+          ["bulk-operations", null, "archive-days"],
+          ["toggle-search", null, "search-all"],
+          ["toggle-stats", "overview", "oldest-bookmark"],
+        ]) {
+          bm.togglePanel(document.createElement("div")); // hepsini kapat
+          byId(toggle).click();
+          if (tab) document.querySelector(`[data-tab="${tab}"]`).click();
+          await wait(30);
+          // Kullanıcı gibi: yalnızca kaydırılabilen alan kaydırılır
+          if (getComputedStyle(main).overflowY === "auto") {
+            main.scrollTop = 0;
+            const bar = byId("open-tab").parentElement.getBoundingClientRect().top;
+            main.scrollTop = byId(last).getBoundingClientRect().bottom - bar + 4;
+          }
+          if (!isOnTop(byId(last))) missing.push(`${height}: ${last}`);
+          if (!isOnTop(byId(toggle))) missing.push(`${height}: ${toggle}`);
+        }
+      }
+      bm.togglePanel(document.createElement("div"));
+      container.style.height = "";
+      return missing;
+    });
+    assert.deepStrictEqual(unreachable, []);
+  },
+
+  "altbilgideki sürüm manifest'ten gelir": async (run) => {
+    const shown = await run(() => document.querySelector(".footer-version").textContent);
+    assert.strictEqual(shown, `v${require("./manifest.json").version}`);
+  },
+
   "istatistik boş klasörde sıfırlanır": async (run) => {
     const r = await run(async () => {
       await openWith("Boş", []);
+      byId("toggle-stats").click();
+      await wait(50);
+      byId("toggle-stats").click();
       return ["total-bookmarks", "avg-age", "oldest-bookmark"].map((id) => document.getElementById(id).textContent);
     });
     assert.deepStrictEqual(r, ["0", "0 gün", "-"]);
@@ -260,7 +321,7 @@ const tests = {
 
   const child = spawn(
     chromePath,
-    ["--headless=new", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "about:blank"],
+    ["--headless=new", `--user-data-dir=${profile}`, "--no-first-run", "--no-default-browser-check", "--window-size=500,900", "--remote-debugging-pipe", "--enable-unsafe-extension-debugging", "about:blank"],
     { stdio: ["ignore", "ignore", "ignore", "pipe", "pipe"] },
   );
   const exited = new Promise((resolve) => child.on("exit", resolve));
@@ -344,7 +405,8 @@ const tests = {
       while (!(message = await popup.run(() => saveResult))) {
         await sleep(500);
       }
-      await sleep(500);
+      // İndirme başlayınca sayılır; dosyaların diske yazılması biraz daha sürebilir
+      while (fs.readdirSync(downloads).some((f) => f.endsWith(".crdownload"))) await sleep(200);
       assert.match(message, /^4 sayfa kaydedildi, 6 sayfa alınamadı: /);
       assert.strictEqual(await popup.run(() => chrome.action.getBadgeText({})), "");
       assert.deepStrictEqual(

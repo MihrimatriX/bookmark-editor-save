@@ -6,7 +6,7 @@ A Chrome extension for cleaning up a bookmark collection that has grown for year
 
 The demo runs the real popup with sample bookmarks, so you can try it before installing. The interface itself is in Turkish.
 
-![Bookmark Manager Pro popup](image.png)
+![Bookmark Manager Pro popup](store/screenshot-1-list.png)
 
 ## Install
 
@@ -65,6 +65,7 @@ bookmark-editor-save/
 ├── demo.js         Fake chrome.* API used only by the GitHub Pages demo
 ├── index.html      The GitHub Pages site
 ├── privacy.html    Privacy policy (Turkish and English), linked from the store listing
+├── site.css        Styles of those two pages
 ├── test.js         Checks for helpers that don't need Chrome
 ├── test-chrome.js  Runs the extension in a real, throwaway Chrome
 ├── scripts/
@@ -111,7 +112,7 @@ The site is served from the root of `main`. `index.html` is the guide, and its d
 
 ### Publishing a release
 
-Raise the version in `manifest.json` and in the footer of `popup.html`, then merge to `main`. GitHub Actions runs the tests, builds the ZIP and the signed CRX, and publishes them as a release named after the version. If that version is already released, nothing happens. The install instructions in the release notes come from `.github/release-notes.md`; GitHub adds the list of merged pull requests.
+Raise the version in `manifest.json`, then merge to `main`. GitHub Actions runs the tests, builds the ZIP and the signed CRX, and publishes them as a release named after the version. If that version is already released, nothing happens. The install instructions in the release notes come from `.github/release-notes.md`; GitHub adds the list of merged pull requests.
 
 To get both files without publishing, run the "Test ve yayın" workflow by hand from the Actions tab and download them from the run's artifacts, or build them locally:
 
@@ -121,7 +122,7 @@ node scripts/pack.js     # writes dist/bookmark-manager-pro.zip and .crx
 
 The CRX is signed with a private key that is not in the repository. Locally it is `~/.bookmark-manager-pro/key.pem`, or the path in `CRX_KEY`; `node scripts/pack.js --new-key` creates one. GitHub Actions reads the same key from the `CRX_PRIVATE_KEY` secret. Keep a backup, because the extension's ID comes from this key and a CRX signed with another key installs as a separate extension. The workflow checks the ID and stops if it is not the expected one. Without a key the script builds only the ZIP.
 
-The ZIP holds only what the extension runs: the manifest, popup, service worker and icon. The demo, site, tests and store images stay out, and the `demo.js` script tag is removed from the packaged `popup.html`. The script stops if the version in the popup footer does not match `manifest.json`, so bump both together.
+The ZIP holds only what the extension runs: the manifest, popup, service worker and icon. The demo, site, tests and store images stay out, and the `demo.js` script tag is removed from the packaged `popup.html`.
 
 The same ZIP can be uploaded to the Chrome Web Store. [store/listing.md](store/listing.md) has the description, permission justifications and privacy answers to paste into the developer dashboard, and `node store/render.js` re-renders the store images.
 

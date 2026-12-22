@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Her sistemde LF: Windows'ta ve GitHub'da üretilen paketler aynı olsun
+* text=auto eol=lf

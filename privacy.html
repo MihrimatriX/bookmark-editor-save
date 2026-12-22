@@ -9,85 +9,10 @@
       content="Bookmark Manager Pro hangi verileri kullanır, nerede tutar ve nereye gönderir."
     />
     <link rel="icon" href="icon.png" />
-    <style>
-      :root {
-        --bg: #e0e5ec;
-        --text: #2d3436;
-        --muted: #5f6b70;
-        --accent-2: #5b3fd6;
-        --dark: #a3b1c6;
-        --code-bg: #d5dbe3;
-      }
-      @media (prefers-color-scheme: dark) {
-        :root {
-          --bg: #1a1f24;
-          --text: #ecf0f1;
-          --muted: #b2bec3;
-          --accent-2: #a594ff;
-          --dark: rgba(0, 0, 0, 0.45);
-          --code-bg: #14181c;
-        }
-      }
-      body {
-        margin: 0;
-        background: var(--bg);
-        color: var(--text);
-        font: 17px/1.65 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
-      }
-      main {
-        max-width: 760px;
-        margin: 0 auto;
-        padding: 40px 16px 64px;
-      }
-      a {
-        color: var(--accent-2);
-      }
-      h1 {
-        font-size: 2rem;
-        line-height: 1.2;
-        margin: 20px 0 4px;
-      }
-      h2 {
-        margin-top: 40px;
-        font-size: 1.25rem;
-      }
-      .brand {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        color: var(--muted);
-        font-weight: 600;
-        text-decoration: none;
-      }
-      .brand img {
-        width: 32px;
-        height: 32px;
-      }
-      .meta {
-        color: var(--muted);
-        font-size: 0.92rem;
-      }
-      code {
-        font-family: "Cascadia Code", Consolas, monospace;
-        font-size: 0.88em;
-        background: var(--code-bg);
-        padding: 1px 6px;
-        border-radius: 6px;
-      }
-      hr {
-        border: 0;
-        border-top: 1px solid var(--dark);
-        margin: 64px 0 0;
-      }
-      footer {
-        margin-top: 48px;
-        color: var(--muted);
-        font-size: 0.9rem;
-      }
-    </style>
+    <link rel="stylesheet" href="site.css" />
   </head>
   <body>
-    <main>
+    <main class="text">
       <a class="brand" href="./"><img src="icon.png" alt="" /> Bookmark Manager Pro</a>
 
       <h1>Gizlilik Politikası</h1>
