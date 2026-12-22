@@ -150,8 +150,10 @@ if (!globalThis.chrome?.bookmarks) {
       getURL: (path) => new URL(path.replace(/^\//, ""), location.href).href,
       onMessage: { addListener() {} },
       // "Canlı" kaydetme sayfaları arka planda indirir; tarayıcıda CORS buna izin vermez
-      sendMessage: (message, cb) =>
-        cb?.({ success: false, message: "Canlı kaydetme yalnızca eklentide çalışır." }),
+      sendMessage: api(() => ({
+        success: false,
+        message: "Canlı kaydetme yalnızca eklentide çalışır.",
+      })),
     },
   };
 

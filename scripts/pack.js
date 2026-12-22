@@ -1,9 +1,18 @@
-// Chrome Web Mağazası'na yüklenecek ZIP'i hazırlar: node scripts/pack.js
+// Dağıtım paketlerini hazırlar: node scripts/pack.js
+//   dist/bookmark-manager-pro.zip  "Paketlenmemiş öğe yükle" ve Chrome Web Mağazası için
+//   dist/bookmark-manager-pro.crx  mağaza dışı kurulum için (imza anahtarı varsa)
 // Pakete yalnızca eklentinin çalışması için gereken dosyalar girer; demo, site,
-// testler ve mağaza görselleri girmez. Çıktı: dist/bookmark-manager-pro-<sürüm>.zip
+// testler ve mağaza görselleri girmez.
+//
+// CRX'i imzalayan özel anahtar depoda durmaz: ~/.bookmark-manager-pro/key.pem
+// (başka yer için CRX_KEY ortam değişkeni). İlk seferde: node scripts/pack.js --new-key
+// Anahtarı yedekleyin. Kaybolursa yeni sürümler farklı bir eklenti sayılır.
+const crypto = require("crypto");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 const zlib = require("zlib");
+const { crx, extensionId } = require("./crx.js");
 
 const root = path.join(__dirname, "..");
 const read = (file) => fs.readFileSync(path.join(root, file));
@@ -93,7 +102,30 @@ function zip(entries) {
   return Buffer.concat([...parts, ...directory, end]);
 }
 
-const out = path.join(root, "dist", `bookmark-manager-pro-${manifest.version}.zip`);
-fs.mkdirSync(path.dirname(out), { recursive: true });
-fs.writeFileSync(out, zip(files));
-console.log(`${path.relative(root, out)} hazır: ${Object.keys(files).join(", ")}`);
+const keyFile =
+  process.env.CRX_KEY || path.join(os.homedir(), ".bookmark-manager-pro", "key.pem");
+if (process.argv.includes("--new-key")) {
+  const { privateKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+  fs.mkdirSync(path.dirname(keyFile), { recursive: true });
+  // "wx": var olan anahtarın üzerine asla yazma
+  fs.writeFileSync(keyFile, privateKey.export({ type: "pkcs8", format: "pem" }), {
+    flag: "wx",
+    mode: 0o600,
+  });
+  console.log(`Yeni imza anahtarı: ${keyFile} (yedekleyin, kimseyle paylaşmayın)`);
+}
+
+const out = (extension) => path.join(root, "dist", `bookmark-manager-pro.${extension}`);
+const archive = zip(files);
+fs.mkdirSync(path.join(root, "dist"), { recursive: true });
+fs.writeFileSync(out("zip"), archive);
+console.log(`dist/bookmark-manager-pro.zip hazır (v${manifest.version}): ${Object.keys(files).join(", ")}`);
+
+if (fs.existsSync(keyFile)) {
+  const key = crypto.createPrivateKey(fs.readFileSync(keyFile));
+  fs.writeFileSync(out("crx"), crx(archive, key));
+  console.log(`dist/bookmark-manager-pro.crx hazır, eklenti kimliği: ${extensionId(key)}`);
+} else {
+  fs.rmSync(out("crx"), { force: true }); // eski sürümün CRX'i yeni ZIP'in yanında kalmasın
+  console.log(`CRX atlandı: imza anahtarı yok (${keyFile})`);
+}

@@ -5,7 +5,7 @@ yapıştırılacak metinler. Panel bazı alanları İngilizce istediği için ik
 
 ## Yükleme
 
-1. `node scripts/pack.js` → `dist/bookmark-manager-pro-<sürüm>.zip`
+1. `node scripts/pack.js` → `dist/bookmark-manager-pro.zip` (CRX değil, mağaza ZIP ister)
 2. Panelde "New item" → ZIP'i yükle.
 3. Aşağıdaki alanları doldur, görselleri `store/` klasöründen yükle.
 
@@ -25,13 +25,14 @@ artır (paketleyici ikisi farklıysa durur), ZIP'i yeniden üret ve "Package" se
 Yıllardır biriken yer imlerini toparlar. Hesap istemez, yer imlerinizi hiçbir sunucuya göndermez.
 
 TEMİZLİK
-• Tekrarlanan yer imlerini bulur; en eski kopyayı tutar, gerisini siler.
+• Tekrarlanan yer imlerini bulur, neyi sileceğini gösterir; en eski kopyayı tutar. Silme geri alınabilir.
 • İçi boş klasörleri ayıklar.
 • Uzun süredir açmadığınız yer imlerini arşiv klasörüne taşır.
 
 ÖLÜ LİNKLER
 • Klasördeki linkleri aynı anda altışar dener.
-• Açılmayanları silmez, "Ölü Linkler" klasörüne taşır: bot korumalı siteler bazen açılmıyormuş gibi görünür.
+• Giriş isteyen ya da bot korumalı siteleri ölü saymaz.
+• Açılmayanları silmez, "Ölü Linkler" klasörüne taşır: o an kapalı olan bir site geri gelebilir.
 
 DÜZEN
 • Klasörü başlığa, siteye ya da tarihe göre kalıcı olarak sıralar.
@@ -40,7 +41,7 @@ DÜZEN
 
 YEDEK VE TAŞIMA
 • Klasör yapısını koruyan HTML yedeği: Chrome, Firefox, Edge ve Safari içe aktarabilir.
-• JSON, CSV, XML, Markdown ve TXT olarak da dışa aktarır.
+• JSON (klasörleriyle), CSV, XML, Markdown ve TXT olarak da dışa aktarır.
 • Başka tarayıcıların dosyalarını önizleyerek içe aktarır; aynı adres varsa ne olacağını siz seçersiniz.
 
 DİĞER
@@ -85,8 +86,11 @@ Organize and clean up the user's Chrome bookmarks: remove duplicates, find dead 
 
 **Remote code:** No, I am not using remote code.
 
-**Data usage:** Hiçbir veri türü işaretlenmez. Eklenti verileri cihazdan dışarı
-göndermez; yer imleri Chrome'da, kullanım sayıları eklentinin `localStorage`'ında kalır.
+**Data usage:** Web geçmişi (Web history) işaretlenir. Eklenti hiçbir veriyi dışarı
+göndermez, ama Google [yalnızca cihazda işlenen verinin de beyan edilmesini](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq/)
+ister. Eklenti yer imlerinin adreslerini okur ve kendisinden açılanların başlığını,
+açılma sayısını ve zamanını `localStorage`'da tutar. Paneldeki seçeneklerin
+açıklamalarını göndermeden önce bir kez daha okuyun.
 Üç beyan kutusunun üçü de işaretlenir:
 
 - I do not sell or transfer user data to third parties, outside of the approved use cases
